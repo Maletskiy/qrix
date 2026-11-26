@@ -112,7 +112,6 @@ export default function QrPage({
               >
                 {t("dyn.landingCta")}
               </button>
-              <p className="page__note">{t("dyn.pageNote")}</p>
             </section>
           )
         ) : null}

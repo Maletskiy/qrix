@@ -323,6 +323,6 @@ export const en: Dict = {
   "dyn.landingPoint1": "Change the link after printing",
   "dyn.landingPoint2": "Scans by day, country and device",
   "dyn.landingPoint3": "Codes live in your account",
-  "dyn.landingCta": "Create a free account",
+  "dyn.landingCta": "Create a dynamic QR",
 
 };
