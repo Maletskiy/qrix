@@ -7,12 +7,15 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { LicensePayload } from "./license";
 import {
+  CODE_KINDS,
   FREE_CODES,
+  MAX_PAYLOAD_LENGTH,
   MAX_URL_LENGTH,
   SCHEMA_VERSION,
   SLUG_ALPHABET,
   SLUG_LENGTH,
   type Code,
+  type CodeKind,
   type CreateInput,
   type DayStats,
   type PublicCode,
@@ -92,6 +95,17 @@ export function validateSlug(value: string): string {
  * Проверяет адрес назначения. Разрешены только http и https:
  * `javascript:` и `data:` в редиректе — дыра, а не ссылка.
  */
+/** Проверяет содержимое по виду: ссылка — адрес, остальное — непустая строка. */
+export function normalizePayload(kind: CodeKind, input: string, selfHost?: string): string {
+  if (kind === "link") return normalizeUrl(input, selfHost);
+  const value = input.trim();
+  if (!value) throw new ApiError(400, "payload_empty", "Содержимое пустое");
+  if (value.length > MAX_PAYLOAD_LENGTH) {
+    throw new ApiError(400, "payload_long", `Содержимое длиннее ${MAX_PAYLOAD_LENGTH} символов`);
+  }
+  return value;
+}
+
 export function normalizeUrl(input: string, selfHost = "qr-ix.com"): string {
   const raw = input.trim();
   if (!raw) throw new ApiError(400, "url_empty", "Нужен адрес, куда вести код");
@@ -155,7 +169,8 @@ export async function createCode(
   ctx: CreateContext
 ): Promise<CreateResult> {
   const now = ctx.now ?? Date.now();
-  const url = normalizeUrl(input.url, ctx.selfHost);
+  const kind: CodeKind = input.kind && CODE_KINDS.includes(input.kind) ? input.kind : "link";
+  const url = normalizePayload(kind, input.url, ctx.selfHost);
   const key = ctx.key?.trim() || randomKey();
   const keyHash = hashKey(key);
 
@@ -196,6 +211,7 @@ export async function createCode(
   const code: Code = {
     v: SCHEMA_VERSION,
     slug,
+    kind,
     url,
     keyHash,
     createdAt: now,
@@ -229,7 +245,9 @@ export async function updateCode(
   selfHost?: string
 ): Promise<Code> {
   const code = await requireOwner(store, slug, key);
-  if (patch.url !== undefined) code.url = normalizeUrl(patch.url, selfHost);
+  if (patch.url !== undefined) {
+    code.url = normalizePayload(code.kind ?? "link", patch.url, selfHost);
+  }
   if (patch.paused !== undefined) code.paused = Boolean(patch.paused);
   code.updatedAt = Date.now();
   await store.putCode(code);
@@ -245,6 +263,7 @@ export async function deleteCode(store: Store, slug: string, key: string): Promi
 export function publicCode(code: Code, baseUrl: string): PublicCode {
   return {
     slug: code.slug,
+    kind: code.kind ?? "link",
     url: code.url,
     createdAt: code.createdAt,
     updatedAt: code.updatedAt,
@@ -264,6 +283,7 @@ export type ScanContext = {
 
 export type ScanResult =
   | { kind: "redirect"; url: string }
+  | { kind: "page"; codeKind: CodeKind; payload: string }
   | { kind: "paused" }
   | { kind: "missing" };
 
@@ -294,7 +314,10 @@ export async function handleScan(
     );
   }
 
-  return { kind: "redirect", url: code.url };
+  // ссылка уходит редиректом; остальное показывает страницу с содержимым
+  const codeKind = code.kind ?? "link";
+  if (codeKind === "link") return { kind: "redirect", url: code.url };
+  return { kind: "page", codeKind, payload: code.url };
 }
 
 export type Stats = {

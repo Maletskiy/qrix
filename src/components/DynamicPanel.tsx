@@ -58,7 +58,17 @@ function hostOf(url: string): string {
   }
 }
 
-export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) => void }) {
+type Props = {
+  /** Что сейчас зашито в генераторе: это и станет содержимым страницы кода. */
+  payload: string;
+  /** Вид содержимого: ссылка уходит редиректом, остальное показывает страницу. */
+  kind: "link" | "text" | "contact" | "email" | "wifi" | "crypto";
+  /** Выбранный код — его показывает превью справа. */
+  onSelect: (code: DynamicCode) => void;
+  activeSlug?: string | null;
+};
+
+export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Props) {
   const { lang } = useI18n();
 
   const [codes, setCodes] = useState<DynamicCode[]>([]);
@@ -66,7 +76,6 @@ export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) 
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [draftUrl, setDraftUrl] = useState("");
   const [draftSlug, setDraftSlug] = useState("");
   const [slugOpen, setSlugOpen] = useState(false);
 
@@ -104,19 +113,20 @@ export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) 
   const left = Math.max(0, FREE_CODES - codes.length);
 
   const create = async () => {
-    if (creating || !draftUrl.trim()) return;
+    if (creating || !payload.trim()) return;
     setCreating(true);
     setError(null);
     try {
       const code = await createDynamicCode({
-        url: draftUrl,
+        url: payload,
+        kind,
         slug: draftSlug.trim() || undefined,
       });
       track("dyn_create", { custom_slug: Boolean(draftSlug.trim()) });
       setCodes((prev) => [code, ...prev]);
-      setDraftUrl("");
       setDraftSlug("");
       setSlugOpen(false);
+      onSelect(code);
     } catch (err) {
       if (err instanceof ApiError && err.code === "limit_reached") track("dyn_limit", {});
       setError(err instanceof ApiError ? err.message : t("dyn.errorGeneric"));
@@ -213,19 +223,14 @@ export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) 
   return (
     <Section title={t("dyn.title")} hint={t("dyn.hint")} collapsible>
       <div className="stack">
-        <Field label={t("dyn.urlLabel")} hint={t("dyn.urlHint")}>
-          <input
-            className="input input--mono"
-            value={draftUrl}
-            placeholder={t("dyn.urlPlaceholder")}
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(e) => setDraftUrl(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") create();
-            }}
-          />
-        </Field>
+        <div className="dyn-summary">
+          <span className="field__label">{t("dyn.sourceLabel")}</span>
+          {payload.trim() ? (
+            <code className="dyn-summary__value">{payload}</code>
+          ) : (
+            <span className="dyn-summary__empty">{t("dyn.sourceEmpty")}</span>
+          )}
+        </div>
 
         <div className="dyn-form__row">
           <button
@@ -272,7 +277,7 @@ export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) 
             type="button"
             className="btn btn--primary"
             onClick={create}
-            disabled={creating || !draftUrl.trim() || left === 0}
+            disabled={creating || !payload.trim() || left === 0}
           >
             {creating ? t("dyn.creating") : t("dyn.create")}
           </button>
@@ -296,6 +301,7 @@ export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) 
                 key={code.slug}
                 code={code}
                 lang={lang}
+                active={activeSlug === code.slug}
                 leaving={leaving.includes(code.slug)}
                 busy={busy === code.slug}
                 copied={copied === code.slug}
@@ -311,14 +317,10 @@ export default function DynamicPanel({ onUseLink }: { onUseLink?: (url: string) 
                 onConfirm={() => setConfirming(code.slug)}
                 onCancel={() => setConfirming(null)}
                 onRemove={() => remove(code)}
-                onUse={
-                  onUseLink
-                    ? () => {
-                        track("dyn_use", {});
-                        onUseLink(code.shortUrl);
-                      }
-                    : undefined
-                }
+                onUse={() => {
+                  track("dyn_use", {});
+                  onSelect(code);
+                }}
               />
             ))}
           </ul>
@@ -348,13 +350,15 @@ type CardProps = {
   onConfirm: () => void;
   onCancel: () => void;
   onRemove: () => void;
-  /** Подставить короткий адрес в генератор, чтобы стилизовать код. */
-  onUse?: () => void;
+  /** Показать этот код в превью справа. */
+  onUse: () => void;
+  active: boolean;
 };
 
 function DynamicCard({
   code,
   lang,
+  active,
   leaving,
   busy,
   copied,
@@ -377,13 +381,21 @@ function DynamicCard({
   const dirty = target.trim() && target.trim() !== code.url;
 
   return (
-    <li className={"dyn-card" + (leaving ? " is-leaving" : "") + (code.paused ? " is-paused" : "")}>
+    <li
+      className={
+        "dyn-card" +
+        (leaving ? " is-leaving" : "") +
+        (code.paused ? " is-paused" : "") +
+        (active ? " is-previewed" : "")
+      }
+    >
       <div className="dyn-card__qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
 
       <div className="dyn-card__body">
         <div className="dyn-card__head">
           <code className="dyn-card__short">{short}</code>
           <span className="dyn-card__scans">
+            {active ? <span className="dyn-card__previewed">{t("dyn.active")}</span> : null}
             {code.scans} {plural(code.scans, t("dyn.scansUnit"))}
           </span>
         </div>
@@ -429,11 +441,9 @@ function DynamicCard({
           <a className="btn btn--tiny" href={code.shortUrl} target="_blank" rel="noreferrer noopener">
             {t("dyn.open")}
           </a>
-          {onUse ? (
-            <button type="button" className="btn btn--tiny" onClick={onUse}>
-              {t("dyn.useInGenerator")}
-            </button>
-          ) : null}
+          <button type="button" className="btn btn--tiny" onClick={onUse}>
+            {t("dyn.useInGenerator")}
+          </button>
           <button type="button" className="btn btn--tiny" onClick={onStats} aria-expanded={statsOpen}>
             {t("dyn.stats")}
           </button>

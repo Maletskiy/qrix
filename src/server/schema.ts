@@ -31,10 +31,25 @@ export const MAX_URL_LENGTH = 2048;
 /** Сканы храним по дням; сколько дней держим статистику. */
 export const STATS_RETENTION_DAYS = 90;
 
+/** Что зашито в динамический код: ссылка ведёт редиректом, остальное — страницей. */
+export type CodeKind = "link" | "text" | "contact" | "email" | "wifi" | "crypto";
+
+/** Все виды, которые принимает сервер. */
+export const CODE_KINDS: CodeKind[] = ["link", "text", "contact", "email", "wifi", "crypto"];
+
+/** Предельная длина содержимого страницы (не ссылки). */
+export const MAX_PAYLOAD_LENGTH = 4096;
+
 export type Code = {
   v: number;
   slug: string;
-  /** Куда ведёт редирект. Меняется владельцем когда угодно. */
+  /** Вид содержимого. У старых записей поля нет — считаем ссылкой. */
+  kind?: CodeKind;
+  /**
+   * Что зашито в код. Для ссылки — адрес, для остального — готовая строка
+   * формата (WIFI:, MECARD:, mailto:, bip21:), её же и показываем.
+   * Меняется владельцем когда угодно.
+   */
   url: string;
   /** SHA-256 ключа владельца: сам ключ сервер не хранит. */
   keyHash: string;
@@ -60,6 +75,8 @@ export type DayStats = {
 
 export type CreateInput = {
   url: string;
+  /** Вид содержимого; по умолчанию ссылка. */
+  kind?: CodeKind;
   /** Свой слаг вместо случайного. */
   slug?: string;
 };
@@ -71,6 +88,7 @@ export type UpdateInput = {
 
 export type PublicCode = {
   slug: string;
+  kind: CodeKind;
   url: string;
   createdAt: number;
   updatedAt: number;

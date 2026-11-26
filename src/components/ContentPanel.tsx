@@ -30,9 +30,11 @@ function shortenMiddle(value: string, head = 4, tail = 4): string {
 type Props = {
   config: QrConfig;
   onChange: (patch: Partial<QrConfig>) => void;
+  /** Сброс настроек: кнопка живёт в заголовке блока, рядом с названием. */
+  onReset?: () => void;
 };
 
-export default function ContentPanel({ config, onChange }: Props) {
+export default function ContentPanel({ config, onChange, onReset }: Props) {
   const [coinSheet, setCoinSheet] = useState(false);
   const [addressFocused, setAddressFocused] = useState(false);
   // сокращаем адрес только если он не влезает в инпут по ширине
@@ -77,7 +79,16 @@ export default function ContentPanel({ config, onChange }: Props) {
     onChange({ contact: { ...config.contact, ...patch } });
 
   return (
-    <Section title={t("content.title")}>
+    <Section
+      title={t("content.title")}
+      aside={
+        onReset ? (
+          <button type="button" className="btn btn--ghost section__reset" onClick={onReset}>
+            {t("app.reset")}
+          </button>
+        ) : undefined
+      }
+    >
       <div className="stack">
         <Segmented
           value={config.type}

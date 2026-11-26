@@ -10,6 +10,8 @@ var FREE_CODES = 3;
 var SLUG_LENGTH = 7;
 var SLUG_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 var MAX_URL_LENGTH = 2048;
+var CODE_KINDS = ["link", "text", "contact", "email", "wifi", "crypto"];
+var MAX_PAYLOAD_LENGTH = 4096;
 
 // node_modules/@upstash/redis/chunk-HJPPKKDO.mjs
 var __defProp = Object.defineProperty;
@@ -384,6 +386,8 @@ var RedisStore = class {
     return {
       v: Number(map.v ?? 1),
       slug,
+      // старые записи без поля считаем ссылкой
+      kind: map.kind ?? "link",
       url: map.url,
       keyHash: map.keyHash,
       createdAt: Number(map.createdAt ?? 0),
@@ -400,6 +404,8 @@ var RedisStore = class {
         `code:${code.slug}`,
         "v",
         String(code.v),
+        "kind",
+        code.kind ?? "link",
         "url",
         code.url,
         "keyHash",
@@ -538,6 +544,15 @@ function validateSlug(value) {
   if (RESERVED.has(slug)) throw new ApiError(409, "slug_reserved", "\u042D\u0442\u043E\u0442 \u0430\u0434\u0440\u0435\u0441 \u0437\u0430\u043D\u044F\u0442");
   return slug;
 }
+function normalizePayload(kind, input, selfHost) {
+  if (kind === "link") return normalizeUrl(input, selfHost);
+  const value = input.trim();
+  if (!value) throw new ApiError(400, "payload_empty", "\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043F\u0443\u0441\u0442\u043E\u0435");
+  if (value.length > MAX_PAYLOAD_LENGTH) {
+    throw new ApiError(400, "payload_long", `\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u0434\u043B\u0438\u043D\u043D\u0435\u0435 ${MAX_PAYLOAD_LENGTH} \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432`);
+  }
+  return value;
+}
 function normalizeUrl(input, selfHost = "qr-ix.com") {
   const raw = input.trim();
   if (!raw) throw new ApiError(400, "url_empty", "\u041D\u0443\u0436\u0435\u043D \u0430\u0434\u0440\u0435\u0441, \u043A\u0443\u0434\u0430 \u0432\u0435\u0441\u0442\u0438 \u043A\u043E\u0434");
@@ -572,7 +587,8 @@ function deviceClass(userAgent) {
 }
 async function createCode(store, input, ctx) {
   const now = ctx.now ?? Date.now();
-  const url = normalizeUrl(input.url, ctx.selfHost);
+  const kind = input.kind && CODE_KINDS.includes(input.kind) ? input.kind : "link";
+  const url = normalizePayload(kind, input.url, ctx.selfHost);
   const key = ctx.key?.trim() || randomKey();
   const keyHash = hashKey(key);
   if (!ctx.license) {
@@ -608,6 +624,7 @@ async function createCode(store, input, ctx) {
   const code = {
     v: SCHEMA_VERSION,
     slug,
+    kind,
     url,
     keyHash,
     createdAt: now,
@@ -630,7 +647,9 @@ async function requireOwner(store, slug, key) {
 }
 async function updateCode(store, slug, key, patch, selfHost) {
   const code = await requireOwner(store, slug, key);
-  if (patch.url !== void 0) code.url = normalizeUrl(patch.url, selfHost);
+  if (patch.url !== void 0) {
+    code.url = normalizePayload(code.kind ?? "link", patch.url, selfHost);
+  }
   if (patch.paused !== void 0) code.paused = Boolean(patch.paused);
   code.updatedAt = Date.now();
   await store.putCode(code);
@@ -644,6 +663,7 @@ async function deleteCode(store, slug, key) {
 function publicCode(code, baseUrl) {
   return {
     slug: code.slug,
+    kind: code.kind ?? "link",
     url: code.url,
     createdAt: code.createdAt,
     updatedAt: code.updatedAt,
@@ -667,7 +687,9 @@ async function handleScan(store, slug, ctx) {
       deviceClass(ctx.userAgent ?? "")
     );
   }
-  return { kind: "redirect", url: code.url };
+  const codeKind = code.kind ?? "link";
+  if (codeKind === "link") return { kind: "redirect", url: code.url };
+  return { kind: "page", codeKind, payload: code.url };
 }
 async function codeStats(store, slug, key, days = 30) {
   const code = await requireOwner(store, slug, key);
@@ -818,6 +840,15 @@ function createHandler(env) {
           res.end();
           return;
         }
+        if (result.kind === "page") {
+          res.writeHead(200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow"
+          });
+          res.end(payloadPage(result.codeKind, result.payload, slug));
+          return;
+        }
         if (result.kind === "paused") {
           res.writeHead(410, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           res.end(pausedPage());
@@ -847,11 +878,13 @@ function createHandler(env) {
           if (!createLimit.ok) {
             throw new ApiError(429, "create_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043D\u043E\u0432\u044B\u0445 \u043A\u043E\u0434\u043E\u0432 \u0437\u0430 \u0447\u0430\u0441");
           }
+          const rawKind = str(body.kind);
+          const kind = rawKind && CODE_KINDS.includes(rawKind) ? rawKind : "link";
           const key = header(req, KEY_HEADER) || void 0;
           const license = readLicense(req, env);
           const result = await createCode(
             store,
-            { url: url2, slug: str(body.slug) },
+            { url: url2, kind, slug: str(body.slug) },
             { key, license, baseUrl: baseUrlOf(req, env), selfHost }
           );
           json(res, 201, {
@@ -897,6 +930,8 @@ function createHandler(env) {
           }
           if (method === "PATCH" || method === "DELETE") {
             if (!key) throw new ApiError(401, "key_required", "\u041D\u0443\u0436\u0435\u043D \u043A\u043B\u044E\u0447 \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430");
+            const existing = await requireOwner(store, slug, key);
+            const slugKind = existing.kind ?? "link";
             if (method === "DELETE") {
               await deleteCode(store, slug, key);
               json(res, 200, { ok: true });
@@ -904,7 +939,9 @@ function createHandler(env) {
             }
             const body = await readJson(req);
             const patch = {};
-            if (typeof body.url === "string") patch.url = normalizeUrl(body.url, selfHost);
+            if (typeof body.url === "string") {
+              patch.url = normalizePayload(slugKind, body.url, selfHost);
+            }
             if (typeof body.paused === "boolean") patch.paused = body.paused;
             const code = await updateCode(store, slug, key, patch, selfHost);
             json(res, 200, { code: publicCode(code, base) });
@@ -924,6 +961,71 @@ function createHandler(env) {
       json(res, 500, { error: "server", message: "\u0412\u043D\u0443\u0442\u0440\u0435\u043D\u043D\u044F\u044F \u043E\u0448\u0438\u0431\u043A\u0430" });
     }
   };
+}
+var KIND_TITLES = {
+  link: "\u0421\u0441\u044B\u043B\u043A\u0430",
+  text: "\u0422\u0435\u043A\u0441\u0442",
+  contact: "\u041A\u043E\u043D\u0442\u0430\u043A\u0442",
+  email: "\u041F\u0438\u0441\u044C\u043C\u043E",
+  wifi: "Wi-Fi",
+  crypto: "\u041A\u0440\u0438\u043F\u0442\u043E\u043F\u043B\u0430\u0442\u0451\u0436"
+};
+function escapeHtml(value) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function payloadPage(kind, payload, slug) {
+  const safe = escapeHtml(payload);
+  const title = KIND_TITLES[kind];
+  const hint = kind === "wifi" ? "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0441\u0435\u0442\u0438 \u0438 \u043F\u0430\u0440\u043E\u043B\u044C \u2014 \u043A\u0430\u043A \u0432 \u0441\u0430\u043C\u043E\u043C \u043A\u043E\u0434\u0435. \u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439\u0442\u0435 \u043F\u0430\u0440\u043E\u043B\u044C, \u0435\u0441\u043B\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u043D\u0430 \u044D\u0442\u043E\u043C \u0436\u0435 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435." : kind === "crypto" ? "\u041F\u043B\u0430\u0442\u0451\u0436\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u043A\u0430\u043A \u0432 \u0441\u0430\u043C\u043E\u043C \u043A\u043E\u0434\u0435. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043E\u0448\u0435\u043B\u0451\u043A \u0438 \u0432\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0441\u0442\u0440\u043E\u043A\u0443 \u0438\u043B\u0438 \u043E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0451." : kind === "email" ? "\u0410\u0434\u0440\u0435\u0441 \u0438 \u0442\u0435\u043C\u0430 \u043F\u0438\u0441\u044C\u043C\u0430 \u2014 \u043A\u0430\u043A \u0432 \u0441\u0430\u043C\u043E\u043C \u043A\u043E\u0434\u0435." : kind === "contact" ? "\u041A\u043E\u043D\u0442\u0430\u043A\u0442 \u043A\u0430\u043A \u0432 \u0441\u0430\u043C\u043E\u043C \u043A\u043E\u0434\u0435: \u0438\u043C\u044F, \u0442\u0435\u043B\u0435\u0444\u043E\u043D, \u043F\u043E\u0447\u0442\u0430, \u043A\u043E\u043C\u043F\u0430\u043D\u0438\u044F." : "\u0422\u0435\u043A\u0441\u0442, \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u0437\u0430\u0448\u0438\u0442 \u0432 \u043A\u043E\u0434. \u0415\u0433\u043E \u043C\u043E\u0436\u043D\u043E \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u044C, \u043D\u0435 \u043F\u0435\u0440\u0435\u043F\u0435\u0447\u0430\u0442\u044B\u0432\u0430\u044F \u043A\u043E\u0434.";
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${title} \u2014 Qrix</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{margin:0;background:#030304;color:#f4f5f6;
+    font:16px/1.55 "Google Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  main{max-width:34rem;margin:0 auto;padding:3rem 1.25rem 4rem}
+  .brand{display:flex;align-items:center;gap:.6rem;margin-bottom:2rem;color:#9aa0a6;font-size:.9rem}
+  .dot{width:1.5rem;height:1.5rem;border-radius:.45rem;background:#d1fe17}
+  h1{font-size:1.5rem;font-weight:500;margin:0 0 .5rem}
+  p.hint{color:#9aa0a6;margin:0 0 1.5rem;font-size:.92rem}
+  .card{background:#0f1113;border:1px solid #24262a;border-radius:1rem;padding:1.1rem}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;
+    font:0.95rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f5f6}
+  .row{display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap}
+  button,a{appearance:none;border:1px solid #34363b;background:#16181c;color:#f4f5f6;
+    border-radius:.7rem;padding:.65rem 1rem;font:inherit;font-size:.9rem;cursor:pointer;
+    text-decoration:none;transition:background .2s}
+  button:hover,a:hover{background:#1d2024}
+  .primary{background:#d1fe17;border-color:#d1fe17;color:#0a0c05}
+  .primary:hover{background:#c3ef0c}
+  .foot{margin-top:2rem;font-size:.82rem;color:#6b6e73}
+  .foot a{background:none;border:0;padding:0;color:#9aa0a6;text-decoration:underline}
+</style></head>
+<body><main>
+  <div class="brand"><span class="dot"></span> Qrix \xB7 \u0434\u0438\u043D\u0430\u043C\u0438\u0447\u0435\u0441\u043A\u0438\u0439 \u043A\u043E\u0434</div>
+  <h1>${title}</h1>
+  <p class="hint">${hint}</p>
+  <div class="card"><pre id="value">${safe}</pre>
+    <div class="row">
+      <button class="primary" id="copy" type="button">\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C</button>
+      <a href="https://qr-ix.com/">\u0421\u0434\u0435\u043B\u0430\u0442\u044C \u0441\u0432\u043E\u0439 \u043A\u043E\u0434</a>
+    </div>
+  </div>
+  <p class="foot">\u041A\u043E\u0434 <code>${escapeHtml(slug)}</code> \u043C\u043E\u0436\u043D\u043E \u043F\u0435\u0440\u0435\u043D\u0430\u0437\u043D\u0430\u0447\u0438\u0442\u044C \u0432 \u043B\u044E\u0431\u043E\u0439 \u043C\u043E\u043C\u0435\u043D\u0442 \u2014 \u043D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u043D\u044B\u0439 \u043A\u043E\u0434 \u043E\u0441\u0442\u0430\u043D\u0435\u0442\u0441\u044F \u0442\u0435\u043C \u0436\u0435.</p>
+</main>
+<script>
+  var button = document.getElementById('copy');
+  button.addEventListener('click', function () {
+    var text = document.getElementById('value').textContent || '';
+    navigator.clipboard.writeText(text).then(function () {
+      button.textContent = '\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043E';
+      setTimeout(function () { button.textContent = '\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C'; }, 1500);
+    });
+  });
+</script>
+</body></html>`;
 }
 function shell(title, text) {
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8">

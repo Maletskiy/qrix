@@ -101,10 +101,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 /** Создаёт код. Ключ приходит один раз — сразу сохраняем его локально. */
 export async function createDynamicCode(input: {
   url: string;
+  /** Вид содержимого: ссылка уходит редиректом, остальное отдаёт страницу. */
+  kind?: string;
   slug?: string;
   license?: string;
 }): Promise<DynamicCode> {
   const body: Record<string, string> = { url: input.url };
+  if (input.kind) body.kind = input.kind;
   if (input.slug?.trim()) body.slug = input.slug.trim();
 
   const result = await request<{ code: DynamicCode; key: string }>("/api/codes", {

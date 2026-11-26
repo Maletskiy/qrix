@@ -179,6 +179,34 @@ async function logic(): Promise<void> {
 
   check("скан: несуществующий код", (await handleScan(store, "nope123", { visitorId: "v" })).kind === "missing");
 
+  // --- виды содержимого: ссылка редиректит, остальное показывает страницу ---
+  const textCode = await createCode(
+    store,
+    { url: "Текст внутри кода", kind: "text" },
+    { key: "text-key-1234567890", baseUrl: base }
+  );
+  check("вид text: записан", textCode.code.kind === "text");
+  const textScan = await handleScan(store, textCode.code.slug, { visitorId: "v-text" });
+  check(
+    "вид text: отдаёт страницу",
+    textScan.kind === "page" && textScan.payload === "Текст внутри кода",
+    JSON.stringify(textScan)
+  );
+
+  const wifiCode = await createCode(
+    store,
+    { url: "WIFI:T:WPA;S:Cafe;P:secret;;", kind: "wifi" },
+    { key: "wifi-key-1234567890", baseUrl: base }
+  );
+  const wifiScan = await handleScan(store, wifiCode.code.slug, { visitorId: "v-wifi" });
+  check("вид wifi: отдаёт страницу", wifiScan.kind === "page" && wifiScan.codeKind === "wifi");
+
+  await throws(
+    "вид text: пустое содержимое отклонено",
+    () => createCode(store, { url: "   ", kind: "text" }, { key: "t2", baseUrl: base }),
+    "payload_empty"
+  );
+
   await updateCode(store, custom.code.slug, "custom-key-1234567890", { paused: true });
   check(
     "пауза: код отвечает paused",
@@ -275,6 +303,21 @@ async function http(): Promise<void> {
     });
     check("api: удаление 200", removed.status === 200);
     check("api: после удаления 404", (await fetch(`${origin}/d/${payload.code.slug}`)).status === 404);
+
+    // динамический код с текстом: страница, а не редирект
+    const textCreated = await fetch(`${origin}/api/codes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "Текст для сканера", kind: "text" }),
+    });
+    const textBody = (await textCreated.json()) as { code: { slug: string; kind: string } };
+    check("api: вид text сохранён", textBody.code.kind === "text", textBody.code.kind);
+
+    const textScan = await fetch(`${origin}/d/${textBody.code.slug}`, { redirect: "manual" });
+    const textHtml = await textScan.text();
+    check("api: text отдаёт 200, не 302", textScan.status === 200, String(textScan.status));
+    check("api: страница содержит текст", textHtml.includes("Текст для сканера"));
+    check("api: страница закрыта от индексации", textHtml.includes('name="robots" content="noindex"'));
 
     // плохая схема адреса
     const bad = await fetch(`${origin}/api/codes`, {

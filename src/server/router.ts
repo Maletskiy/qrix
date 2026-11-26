@@ -13,11 +13,13 @@ import {
   createCode,
   deleteCode,
   handleScan,
-  normalizeUrl,
+  normalizePayload,
   publicCode,
   requireOwner,
   updateCode,
 } from "./codes";
+import type { CodeKind } from "./schema";
+import { CODE_KINDS } from "./schema";
 import { verifyLicense, type LicensePayload } from "./license";
 import { createStore, dayKey, type Store } from "./store";
 
@@ -168,6 +170,15 @@ export function createHandler(env: Env): Handler {
           res.end();
           return;
         }
+        if (result.kind === "page") {
+          res.writeHead(200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+          });
+          res.end(payloadPage(result.codeKind, result.payload, slug));
+          return;
+        }
         if (result.kind === "paused") {
           res.writeHead(410, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           res.end(pausedPage());
@@ -204,11 +215,14 @@ export function createHandler(env: Env): Handler {
             throw new ApiError(429, "create_limited", "Слишком много новых кодов за час");
           }
 
+          const rawKind = str(body.kind);
+          const kind: CodeKind =
+            rawKind && CODE_KINDS.includes(rawKind as CodeKind) ? (rawKind as CodeKind) : "link";
           const key = header(req, KEY_HEADER) || undefined;
           const license = readLicense(req, env);
           const result = await createCode(
             store,
-            { url, slug: str(body.slug) },
+            { url, kind, slug: str(body.slug) },
             { key, license, baseUrl: baseUrlOf(req, env), selfHost }
           );
 
@@ -268,6 +282,8 @@ export function createHandler(env: Env): Handler {
 
           if (method === "PATCH" || method === "DELETE") {
             if (!key) throw new ApiError(401, "key_required", "Нужен ключ владельца");
+            const existing = await requireOwner(store, slug, key);
+            const slugKind = existing.kind ?? "link";
             if (method === "DELETE") {
               await deleteCode(store, slug, key);
               json(res, 200, { ok: true });
@@ -275,7 +291,9 @@ export function createHandler(env: Env): Handler {
             }
             const body = await readJson(req);
             const patch: { url?: string; paused?: boolean } = {};
-            if (typeof body.url === "string") patch.url = normalizeUrl(body.url, selfHost);
+            if (typeof body.url === "string") {
+              patch.url = normalizePayload(slugKind, body.url, selfHost);
+            }
             if (typeof body.paused === "boolean") patch.paused = body.paused;
             const code = await updateCode(store, slug, key, patch, selfHost);
             json(res, 200, { code: publicCode(code, base) });
@@ -298,6 +316,97 @@ export function createHandler(env: Env): Handler {
       json(res, 500, { error: "server", message: "Внутренняя ошибка" });
     }
   };
+}
+
+/** Названия видов — для заголовка страницы. */
+const KIND_TITLES: Record<CodeKind, string> = {
+  link: "Ссылка",
+  text: "Текст",
+  contact: "Контакт",
+  email: "Письмо",
+  wifi: "Wi-Fi",
+  crypto: "Криптоплатёж",
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Страница для не-ссылок.
+ *
+ * Сканер показывает ссылку, а не текст: содержимое живёт здесь и его можно
+ * поменять после печати. Для текста и контактов этого достаточно, для
+ * Wi-Fi и крипты — честная замена родному поведению, поэтому содержимое
+ * показано как есть и его можно скопировать.
+ */
+function payloadPage(kind: CodeKind, payload: string, slug: string): string {
+  const safe = escapeHtml(payload);
+  const title = KIND_TITLES[kind];
+  const hint =
+    kind === "wifi"
+      ? "Название сети и пароль — как в самом коде. Скопируйте пароль, если страница открыта на этом же телефоне."
+      : kind === "crypto"
+        ? "Платёжные данные как в самом коде. Откройте кошелёк и вставьте строку или отсканируйте её."
+        : kind === "email"
+          ? "Адрес и тема письма — как в самом коде."
+          : kind === "contact"
+            ? "Контакт как в самом коде: имя, телефон, почта, компания."
+            : "Текст, который зашит в код. Его можно изменить, не перепечатывая код.";
+
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${title} — Qrix</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{margin:0;background:#030304;color:#f4f5f6;
+    font:16px/1.55 "Google Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  main{max-width:34rem;margin:0 auto;padding:3rem 1.25rem 4rem}
+  .brand{display:flex;align-items:center;gap:.6rem;margin-bottom:2rem;color:#9aa0a6;font-size:.9rem}
+  .dot{width:1.5rem;height:1.5rem;border-radius:.45rem;background:#d1fe17}
+  h1{font-size:1.5rem;font-weight:500;margin:0 0 .5rem}
+  p.hint{color:#9aa0a6;margin:0 0 1.5rem;font-size:.92rem}
+  .card{background:#0f1113;border:1px solid #24262a;border-radius:1rem;padding:1.1rem}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;
+    font:0.95rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#f4f5f6}
+  .row{display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap}
+  button,a{appearance:none;border:1px solid #34363b;background:#16181c;color:#f4f5f6;
+    border-radius:.7rem;padding:.65rem 1rem;font:inherit;font-size:.9rem;cursor:pointer;
+    text-decoration:none;transition:background .2s}
+  button:hover,a:hover{background:#1d2024}
+  .primary{background:#d1fe17;border-color:#d1fe17;color:#0a0c05}
+  .primary:hover{background:#c3ef0c}
+  .foot{margin-top:2rem;font-size:.82rem;color:#6b6e73}
+  .foot a{background:none;border:0;padding:0;color:#9aa0a6;text-decoration:underline}
+</style></head>
+<body><main>
+  <div class="brand"><span class="dot"></span> Qrix · динамический код</div>
+  <h1>${title}</h1>
+  <p class="hint">${hint}</p>
+  <div class="card"><pre id="value">${safe}</pre>
+    <div class="row">
+      <button class="primary" id="copy" type="button">Скопировать</button>
+      <a href="https://qr-ix.com/">Сделать свой код</a>
+    </div>
+  </div>
+  <p class="foot">Код <code>${escapeHtml(slug)}</code> можно переназначить в любой момент — напечатанный код останется тем же.</p>
+</main>
+<script>
+  var button = document.getElementById('copy');
+  button.addEventListener('click', function () {
+    var text = document.getElementById('value').textContent || '';
+    navigator.clipboard.writeText(text).then(function () {
+      button.textContent = 'Скопировано';
+      setTimeout(function () { button.textContent = 'Скопировать'; }, 1500);
+    });
+  });
+</script>
+</body></html>`;
 }
 
 function shell(title: string, text: string): string {

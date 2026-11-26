@@ -124,30 +124,27 @@ export default function App() {
             ))}
           </div>
 
-          {/* «Сбросить» имеет смысл только в генераторе QR */}
-          {route === "qr" ? (
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => {
-                track("reset", {});
-                setConfig(defaultConfig);
-                window.history.replaceState(null, "", window.location.pathname);
-              }}
-            >
-              {t("app.reset")}
-            </button>
-          ) : null}
         </div>
       </header>
 
       {route === "qr" ? (
-        <QrPage config={config} onChange={onChange} />
+        <QrPage
+          config={config}
+          onChange={onChange}
+          onReset={() => {
+            track("reset", {});
+            setConfig(defaultConfig);
+            window.history.replaceState(null, "", window.location.pathname);
+          }}
+        />
       ) : route === "dynamic" ? (
         <DynamicPage
-          onUseLink={(url) => {
-            onChange({ type: "link", link: url });
-            navigate("qr");
+          config={config}
+          onChange={onChange}
+          onReset={() => {
+            track("reset", {});
+            setConfig(defaultConfig);
+            window.history.replaceState(null, "", window.location.pathname);
           }}
         />
       ) : (

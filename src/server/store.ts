@@ -244,6 +244,8 @@ export class RedisStore implements Store {
     return {
       v: Number(map.v ?? 1),
       slug,
+      // старые записи без поля считаем ссылкой
+      kind: (map.kind as Code["kind"]) ?? "link",
       url: map.url,
       keyHash: map.keyHash,
       createdAt: Number(map.createdAt ?? 0),
@@ -261,6 +263,8 @@ export class RedisStore implements Store {
         `code:${code.slug}`,
         "v",
         String(code.v),
+        "kind",
+        code.kind ?? "link",
         "url",
         code.url,
         "keyHash",
