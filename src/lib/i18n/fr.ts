@@ -325,7 +325,7 @@ export const fr: Dict = {
   "dyn.landingPoint2": "Scans par jour, pays et appareil",
   "dyn.landingPoint3": "Les codes sont dans votre compte",
   "dyn.landingCta": "Créer un QR dynamique",
-  "dyn.bannerTitle": "Modifiez le contenu après impression",
+  "dyn.bannerTitle": "Modifiez le contenu après impression du QR",
   "dyn.bannerLead": "Analyse de chaque scan : combien de fois, d'où, sur quel appareil. Nouveau lien en un clic.",
 
 };

@@ -325,7 +325,7 @@ export const de: Dict = {
   "dyn.landingPoint2": "Scans nach Tag, Land und Gerät",
   "dyn.landingPoint3": "Codes liegen im Konto",
   "dyn.landingCta": "Dynamischen QR erstellen",
-  "dyn.bannerTitle": "Inhalt nach dem Druck ändern",
+  "dyn.bannerTitle": "Inhalt nach dem Druck des QR ändern",
   "dyn.bannerLead": "Analyse jedes Scans: wie oft, woher, mit welchem Gerät. Neuer Link mit einem Klick.",
 
 };
