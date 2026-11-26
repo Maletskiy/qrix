@@ -8,7 +8,7 @@ import {
 import { copyPng, copyText, downloadBlob, downloadSvg, svgToPngBlob } from "../lib/export";
 import { t } from "../lib/i18n";
 import { useI18n } from "../lib/i18n/useI18n";
-import { Field, Section, Slider, Toggle } from "../components/ui";
+import { ColorField, Field, Section, Segmented, Slider, Toggle } from "../components/ui";
 
 /** Во сколько раз увеличиваем PNG: печать требует больше пикселей, чем экран. */
 const PNG_SCALE = 4;
@@ -123,24 +123,20 @@ export default function BarcodePage() {
   return (
     <main className="layout">
       <div className="layout__controls">
-        <Section title={t("bc.title")} hint={t("bc.hint")}>
+        <Section title={t("content.title")} hint={t("bc.hint")}>
           <div className="stack">
-            <Field label={t("bc.format")}>
-              <div className="bc-formats" role="radiogroup" aria-label={t("bc.format")}>
-                {BARCODE_FORMATS.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={item.value === format}
-                    className={"bc-format" + (item.value === format ? " is-active" : "")}
-                    onClick={() => pickFormat(item.value)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </Field>
+            <div className="bc-formats-seg">
+              <Segmented
+                value={format}
+                options={BARCODE_FORMATS.map((item) => ({
+                  value: item.value,
+                  label: item.label,
+                  title: item.label,
+                }))}
+                onChange={pickFormat}
+                wrap
+              />
+            </div>
 
             <Field label={t("bc.value")} hint={t(meta.hintKey)}>
               <input
@@ -152,7 +148,11 @@ export default function BarcodePage() {
                 onChange={(e) => setValue(e.target.value)}
               />
             </Field>
+          </div>
+        </Section>
 
+        <Section title={t("style.title")}>
+          <div className="stack">
             <div className="bc-options">
               <Slider
                 label={t("bc.barWidth")}
@@ -181,6 +181,7 @@ export default function BarcodePage() {
               />
             </div>
 
+            {/* тоглы в одну строку на десктопе, в столбик на телефоне */}
             <div className="bc-toggles">
               <Toggle checked={showText} onChange={setShowText} label={t("bc.showText")} />
               <Toggle
@@ -190,27 +191,7 @@ export default function BarcodePage() {
               />
             </div>
 
-            <label className="field">
-              <span className="field__label">{t("bc.color")}</span>
-              <span className="bc-color">
-                <input
-                  type="color"
-                  className="bc-color__picker"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  aria-label={t("bc.color")}
-                />
-                <input
-                  className="input input--mono bc-color__hex"
-                  value={color}
-                  spellCheck={false}
-                  onChange={(e) => {
-                    const next = e.target.value.trim();
-                    if (/^#[0-9a-fA-F]{6}$/.test(next)) setColor(next.toLowerCase());
-                  }}
-                />
-              </span>
-            </label>
+            <ColorField label={t("bc.color")} value={color} onChange={setColor} />
           </div>
         </Section>
       </div>
@@ -238,7 +219,7 @@ export default function BarcodePage() {
               <span className="preview__action-label">{t("preview.groupDownload")}</span>
               <button
                 type="button"
-                className="btn btn--primary"
+                className="btn btn--light"
                 onClick={savePng}
                 disabled={!svg || !!busy}
               >

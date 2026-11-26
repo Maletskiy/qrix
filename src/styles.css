@@ -2737,10 +2737,10 @@ select.input {
   font-weight: 500;
 }
 
-/* на широком экране разделы стоят по центру шапки */
+/* на широком экране разделы идут сразу справа от логотипа,
+   а действия прижимаются к правому краю */
 @media (min-width: 1101px) {
   .nav {
-    margin-left: auto;
     margin-right: auto;
   }
 }
@@ -2793,36 +2793,25 @@ select.input {
 
 /* ---------- страница штрихкодов ---------- */
 
-.bc-formats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+/* пятнадцать форматов: колонки шире стандартных, иначе подписи обрезаются */
+.bc-formats-seg .segmented--wrap {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
 }
 
-.bc-format {
-  padding: 0.4rem 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: 0.55rem;
-  background: var(--panel-2);
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.78rem;
-  cursor: pointer;
-  transition:
-    background 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+.bc-formats-seg .segmented__item {
+  font-size: 0.75rem;
+  padding-inline: 0.4rem;
 }
 
-.bc-format:hover {
-  color: var(--ink);
-  border-color: var(--line-strong);
-}
+/* на телефоне пятнадцать пунктов в две колонки слишком тянутся */
+@media (max-width: 700px) {
+  .bc-formats-seg .segmented--wrap {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 
-.bc-format.is-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  .bc-formats-seg .segmented__item {
+    font-size: 0.7rem;
+  }
 }
 
 .bc-options {
@@ -2833,28 +2822,18 @@ select.input {
 
 .bc-toggles {
   display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.bc-color {
-  display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 1.75rem;
+  flex-wrap: wrap;
 }
 
-.bc-color__picker {
-  width: 3rem;
-  height: var(--control-h);
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  cursor: pointer;
-}
-
-.bc-color__hex {
-  max-width: 8rem;
+/* на телефоне тоглы снова друг под другом */
+@media (max-width: 700px) {
+  .bc-toggles {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
 }
 
 .bc-stage {
@@ -2932,8 +2911,7 @@ select.input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav__thumb,
-  .bc-format {
+  .nav__thumb {
     transition: none;
   }
 }
