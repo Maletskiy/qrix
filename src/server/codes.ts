@@ -4,7 +4,7 @@
  * Здесь нет HTTP — только чистые операции над хранилищем, поэтому всё
  * проверяется обычным скриптом, без поднятия сервера.
  */
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { LicensePayload } from "./license";
 import {
   CODE_KINDS,
@@ -54,22 +54,6 @@ const RESERVED = new Set([
   "about",
   "help",
 ]);
-
-/** Ключ владельца: 24 случайных байта. Сервер его не хранит, только хеш. */
-export function randomKey(): string {
-  return randomBytes(24).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export function hashKey(key: string): string {
-  return createHash("sha256").update(`qrix:${key}`).digest("hex");
-}
-
-/** Сравнение ключей без утечки времени. */
-export function sameKey(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 
 export function randomSlug(): string {
   const bytes = randomBytes(SLUG_LENGTH);
@@ -147,8 +131,8 @@ export function deviceClass(userAgent: string): "phone" | "tablet" | "desktop" {
 }
 
 export type CreateContext = {
-  /** Ключ владельца, если клиент его уже имеет. */
-  key?: string;
+  /** Аккаунт владельца: без него динамический код не создать. */
+  userId: string;
   /** Проверенная лицензия. */
   license?: LicensePayload;
   /** Код страны из заголовков хостинга — только для статистики. */
@@ -157,12 +141,9 @@ export type CreateContext = {
   selfHost?: string;
 };
 
-export type CreateResult = { code: Code; key: string };
+export type CreateResult = { code: Code };
 
-/**
- * Создаёт код. Ключ возвращается один раз: если клиент не прислал свой,
- * сервер генерирует новый и запоминает только хеш.
- */
+/** Создаёт код, принадлежащий аккаунту. */
 export async function createCode(
   store: Store,
   input: CreateInput,
@@ -171,11 +152,10 @@ export async function createCode(
   const now = ctx.now ?? Date.now();
   const kind: CodeKind = input.kind && CODE_KINDS.includes(input.kind) ? input.kind : "link";
   const url = normalizePayload(kind, input.url, ctx.selfHost);
-  const key = ctx.key?.trim() || randomKey();
-  const keyHash = hashKey(key);
+  if (!ctx.userId) throw new ApiError(401, "auth_required", "Нужен вход в аккаунт");
 
   if (!ctx.license) {
-    const owned = await store.ownedSlugs(keyHash);
+    const owned = await store.userCodes(ctx.userId);
     // считаем только живые коды: удалённые не должны держать лимит
     let alive = 0;
     for (const slug of owned) {
@@ -213,7 +193,7 @@ export async function createCode(
     slug,
     kind,
     url,
-    keyHash,
+    ownerId: ctx.userId,
     createdAt: now,
     updatedAt: now,
     scans: 0,
@@ -222,17 +202,17 @@ export async function createCode(
   };
 
   await store.putCode(code);
-  await store.addOwned(keyHash, slug);
+  await store.addUserCode(ctx.userId, slug);
 
-  return { code, key };
+  return { code };
 }
 
-/** Загружает код и проверяет, что ключ принадлежит владельцу. */
-export async function requireOwner(store: Store, slug: string, key: string): Promise<Code> {
+/** Загружает код и проверяет, что он принадлежит этому аккаунту. */
+export async function requireOwner(store: Store, slug: string, userId: string): Promise<Code> {
   const code = await store.getCode(slug);
   if (!code) throw new ApiError(404, "not_found", "Код не найден");
-  if (!sameKey(hashKey(key), code.keyHash)) {
-    throw new ApiError(403, "forbidden", "Этот код создан с другим ключом");
+  if (code.ownerId !== userId) {
+    throw new ApiError(403, "forbidden", "Этот код принадлежит другому аккаунту");
   }
   return code;
 }
@@ -240,11 +220,11 @@ export async function requireOwner(store: Store, slug: string, key: string): Pro
 export async function updateCode(
   store: Store,
   slug: string,
-  key: string,
+  userId: string,
   patch: UpdateInput,
   selfHost?: string
 ): Promise<Code> {
-  const code = await requireOwner(store, slug, key);
+  const code = await requireOwner(store, slug, userId);
   if (patch.url !== undefined) {
     code.url = normalizePayload(code.kind ?? "link", patch.url, selfHost);
   }
@@ -254,10 +234,21 @@ export async function updateCode(
   return code;
 }
 
-export async function deleteCode(store: Store, slug: string, key: string): Promise<void> {
-  const code = await requireOwner(store, slug, key);
+export async function deleteCode(store: Store, slug: string, userId: string): Promise<void> {
+  const code = await requireOwner(store, slug, userId);
   await store.deleteCode(slug);
-  await store.removeOwned(code.keyHash, slug);
+  await store.removeUserCode(code.ownerId, slug);
+}
+
+/** Все коды аккаунта, свежие сверху. */
+export async function listCodes(store: Store, userId: string, baseUrl: string): Promise<PublicCode[]> {
+  const slugs = await store.userCodes(userId);
+  const out: PublicCode[] = [];
+  for (const slug of slugs) {
+    const code = await store.getCode(slug);
+    if (code && code.ownerId === userId) out.push(publicCode(code, baseUrl));
+  }
+  return out.sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export function publicCode(code: Code, baseUrl: string): PublicCode {
@@ -328,9 +319,9 @@ export type Stats = {
 export async function codeStats(
   store: Store,
   slug: string,
-  key: string,
+  userId: string,
   days = 30
 ): Promise<Stats> {
-  const code = await requireOwner(store, slug, key);
+  const code = await requireOwner(store, slug, userId);
   return { total: code.scans, days: await store.days(slug, days) };
 }

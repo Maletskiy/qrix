@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import AuthGate from "./components/AuthGate";
+import { currentUser, logout, type Account } from "./lib/auth";
 import QrPage from "./pages/QrPage";
 import DynamicPage from "./pages/DynamicPage";
 import BarcodePage from "./pages/BarcodePage";
@@ -25,6 +27,30 @@ const TITLES: Record<Route, "app.tagline" | "dyn.title" | "bc.title"> = {
 export default function App() {
   const { lang, setLang } = useI18n();
   const route = useRoute();
+
+  // аккаунт: без него динамических кодов нет
+  const [account, setAccount] = useState<Account | null>(null);
+  const [gateOpen, setGateOpen] = useState(false);
+  const [gateReason, setGateReason] = useState<string | undefined>(undefined);
+  /** Что выполнить сразу после успешного входа. */
+  const pendingAction = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    currentUser().then(setAccount);
+  }, []);
+
+  const requireAuth = useCallback(
+    (action: () => void, reason?: string) => {
+      if (account) {
+        action();
+        return;
+      }
+      pendingAction.current = action;
+      setGateReason(reason);
+      setGateOpen(true);
+    },
+    [account]
+  );
 
   const [config, setConfig] = useState<QrConfig>(() => ({
     ...defaultConfig,
@@ -99,6 +125,29 @@ export default function App() {
         </nav>
 
         <div className="topbar__actions">
+          {/* вход/аккаунт: слева от языков, чтобы не спорить с табами */}
+          {account ? (
+            <span className="account">
+              <span className="account__email" title={account.email}>
+                {account.email}
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost account__out"
+                onClick={async () => {
+                  await logout();
+                  setAccount(null);
+                  if (route === "dynamic") navigate("qr");
+                }}
+              >
+                {t("auth.logout")}
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="btn btn--ghost" onClick={() => setGateOpen(true)}>
+              {t("auth.login")}
+            </button>
+          )}
           <div className="lang" role="group" aria-label="Language" ref={langRef}>
             {langThumb && (
               <span
@@ -136,9 +185,13 @@ export default function App() {
             setConfig(defaultConfig);
             window.history.replaceState(null, "", window.location.pathname);
           }}
+          signedIn={Boolean(account)}
+          requireAuth={requireAuth}
         />
       ) : route === "dynamic" ? (
         <DynamicPage
+          account={account}
+          requireAuth={requireAuth}
           config={config}
           onChange={onChange}
           onReset={() => {
@@ -150,6 +203,22 @@ export default function App() {
       ) : (
         <BarcodePage />
       )}
+
+      <AuthGate
+        open={gateOpen}
+        reason={gateReason}
+        onClose={() => {
+          pendingAction.current = null;
+          setGateOpen(false);
+        }}
+        onSuccess={(next) => {
+          setAccount(next);
+          setGateOpen(false);
+          const action = pendingAction.current;
+          pendingAction.current = null;
+          action?.();
+        }}
+      />
 
       <footer className="footer">
         <div className="footer__left">

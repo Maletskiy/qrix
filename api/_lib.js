@@ -2,7 +2,7 @@
 import { createHash as createHash2 } from "node:crypto";
 
 // src/server/codes.ts
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 // src/server/schema.ts
 var SCHEMA_VERSION = 1;
@@ -12,6 +12,7 @@ var SLUG_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 var MAX_URL_LENGTH = 2048;
 var CODE_KINDS = ["link", "text", "contact", "email", "wifi", "crypto"];
 var MAX_PAYLOAD_LENGTH = 4096;
+var SESSION_DAYS = 30;
 
 // node_modules/@upstash/redis/chunk-HJPPKKDO.mjs
 var __defProp = Object.defineProperty;
@@ -250,13 +251,25 @@ var FileStore = class {
       const parsed = JSON.parse(raw);
       return {
         codes: parsed.codes ?? {},
-        owned: parsed.owned ?? {},
+        users: parsed.users ?? {},
+        emails: parsed.emails ?? {},
+        sessions: parsed.sessions ?? {},
+        userCodes: parsed.userCodes ?? {},
         days: parsed.days ?? {},
         visits: parsed.visits ?? {},
         limits: parsed.limits ?? {}
       };
     } catch {
-      return { codes: {}, owned: {}, days: {}, visits: {}, limits: {} };
+      return {
+        codes: {},
+        users: {},
+        emails: {},
+        sessions: {},
+        userCodes: {},
+        days: {},
+        visits: {},
+        limits: {}
+      };
     }
   }
   /** Запись через очередь: параллельные запросы не затирают друг друга. */
@@ -290,18 +303,44 @@ var FileStore = class {
     delete this.state.days[slug];
     await this.flush();
   }
-  async ownedSlugs(keyHash) {
-    return this.state.owned[keyHash] ?? [];
+  async userCodes(userId) {
+    return this.state.userCodes[userId] ?? [];
   }
-  async addOwned(keyHash, slug) {
-    const list = this.state.owned[keyHash] ?? [];
+  async addUserCode(userId, slug) {
+    const list = this.state.userCodes[userId] ?? [];
     if (!list.includes(slug)) list.push(slug);
-    this.state.owned[keyHash] = list;
+    this.state.userCodes[userId] = list;
     await this.flush();
   }
-  async removeOwned(keyHash, slug) {
-    const list = this.state.owned[keyHash] ?? [];
-    this.state.owned[keyHash] = list.filter((s) => s !== slug);
+  async removeUserCode(userId, slug) {
+    const list = this.state.userCodes[userId] ?? [];
+    this.state.userCodes[userId] = list.filter((s) => s !== slug);
+    await this.flush();
+  }
+  async getUser(id) {
+    return this.state.users[id] ?? null;
+  }
+  async getUserByEmail(email) {
+    const id = this.state.emails[email.trim().toLowerCase()];
+    return id ? this.state.users[id] ?? null : null;
+  }
+  async putUser(user) {
+    this.state.users[user.id] = user;
+    await this.flush();
+  }
+  async setEmailIndex(email, userId) {
+    this.state.emails[email.trim().toLowerCase()] = userId;
+    await this.flush();
+  }
+  async putSession(tokenHash2, session) {
+    this.state.sessions[tokenHash2] = session;
+    await this.flush();
+  }
+  async getSession(tokenHash2) {
+    return this.state.sessions[tokenHash2] ?? null;
+  }
+  async deleteSession(tokenHash2) {
+    delete this.state.sessions[tokenHash2];
     await this.flush();
   }
   async incrScans(slug) {
@@ -389,7 +428,7 @@ var RedisStore = class {
       // старые записи без поля считаем ссылкой
       kind: map.kind ?? "link",
       url: map.url,
-      keyHash: map.keyHash,
+      ownerId: map.ownerId ?? "",
       createdAt: Number(map.createdAt ?? 0),
       updatedAt: Number(map.updatedAt ?? 0),
       scans: Number(map.scans ?? 0),
@@ -408,8 +447,8 @@ var RedisStore = class {
         code.kind ?? "link",
         "url",
         code.url,
-        "keyHash",
-        code.keyHash,
+        "ownerId",
+        code.ownerId,
         "createdAt",
         String(code.createdAt),
         "updatedAt",
@@ -420,24 +459,93 @@ var RedisStore = class {
         code.paused ? "1" : "0",
         ...code.license ? ["license", code.license] : []
       ],
-      ["SADD", `owner:${code.keyHash}`, code.slug]
+      ["SADD", `ucodes:${code.ownerId}`, code.slug]
     ]);
   }
   async deleteCode(slug) {
     const code = await this.getCode(slug);
     const commands = [["DEL", `code:${slug}`]];
-    if (code) commands.push(["SREM", `owner:${code.keyHash}`, slug]);
+    if (code?.ownerId) commands.push(["SREM", `ucodes:${code.ownerId}`, slug]);
     await this.pipeline(commands);
   }
-  async ownedSlugs(keyHash) {
-    const rows = await this.single(["SMEMBERS", `owner:${keyHash}`]);
+  async userCodes(userId) {
+    const rows = await this.single(["SMEMBERS", `ucodes:${userId}`]);
     return rows ?? [];
   }
-  async addOwned(keyHash, slug) {
-    await this.single(["SADD", `owner:${keyHash}`, slug]);
+  async addUserCode(userId, slug) {
+    await this.single(["SADD", `ucodes:${userId}`, slug]);
   }
-  async removeOwned(keyHash, slug) {
-    await this.single(["SREM", `owner:${keyHash}`, slug]);
+  async removeUserCode(userId, slug) {
+    await this.single(["SREM", `ucodes:${userId}`, slug]);
+  }
+  async getUser(id) {
+    const rows = await this.single(["HGETALL", `user:${id}`]);
+    if (!rows || rows.length === 0) return null;
+    const map = {};
+    for (let i = 0; i < rows.length; i += 2) map[rows[i]] = rows[i + 1];
+    return {
+      v: Number(map.v ?? 1),
+      id,
+      email: map.email,
+      passHash: map.passHash || void 0,
+      googleId: map.googleId || void 0,
+      name: map.name || void 0,
+      plan: map.plan ?? "free",
+      createdAt: Number(map.createdAt ?? 0)
+    };
+  }
+  async getUserByEmail(email) {
+    const id = await this.single(["GET", `email:${email.trim().toLowerCase()}`]);
+    return id ? this.getUser(id) : null;
+  }
+  async putUser(user) {
+    const fields = [
+      "v",
+      user.v,
+      "email",
+      user.email,
+      "plan",
+      user.plan,
+      "createdAt",
+      user.createdAt
+    ];
+    if (user.passHash) fields.push("passHash", user.passHash);
+    if (user.googleId) fields.push("googleId", user.googleId);
+    if (user.name) fields.push("name", user.name);
+    await this.single(["HSET", `user:${user.id}`, ...fields]);
+  }
+  async setEmailIndex(email, userId) {
+    await this.single(["SET", `email:${email.trim().toLowerCase()}`, userId]);
+  }
+  async putSession(tokenHash2, session) {
+    const ttl = Math.max(60, Math.floor((session.expiresAt - Date.now()) / 1e3));
+    await this.pipeline([
+      [
+        "HSET",
+        `sess:${tokenHash2}`,
+        "userId",
+        session.userId,
+        "createdAt",
+        String(session.createdAt),
+        "expiresAt",
+        String(session.expiresAt)
+      ],
+      ["EXPIRE", `sess:${tokenHash2}`, ttl]
+    ]);
+  }
+  async getSession(tokenHash2) {
+    const rows = await this.single(["HGETALL", `sess:${tokenHash2}`]);
+    if (!rows || rows.length === 0) return null;
+    const map = {};
+    for (let i = 0; i < rows.length; i += 2) map[rows[i]] = rows[i + 1];
+    return {
+      userId: map.userId,
+      createdAt: Number(map.createdAt ?? 0),
+      expiresAt: Number(map.expiresAt ?? 0)
+    };
+  }
+  async deleteSession(tokenHash2) {
+    await this.single(["DEL", `sess:${tokenHash2}`]);
   }
   async incrScans(slug) {
     return Number(await this.single(["HINCRBY", `code:${slug}`, "scans", 1]));
@@ -516,17 +624,6 @@ var RESERVED = /* @__PURE__ */ new Set([
   "about",
   "help"
 ]);
-function randomKey() {
-  return randomBytes(24).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function hashKey(key) {
-  return createHash("sha256").update(`qrix:${key}`).digest("hex");
-}
-function sameKey(a, b) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 function randomSlug() {
   const bytes = randomBytes(SLUG_LENGTH);
   let out = "";
@@ -589,10 +686,9 @@ async function createCode(store, input, ctx) {
   const now = ctx.now ?? Date.now();
   const kind = input.kind && CODE_KINDS.includes(input.kind) ? input.kind : "link";
   const url = normalizePayload(kind, input.url, ctx.selfHost);
-  const key = ctx.key?.trim() || randomKey();
-  const keyHash = hashKey(key);
+  if (!ctx.userId) throw new ApiError(401, "auth_required", "\u041D\u0443\u0436\u0435\u043D \u0432\u0445\u043E\u0434 \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442");
   if (!ctx.license) {
-    const owned = await store.ownedSlugs(keyHash);
+    const owned = await store.userCodes(ctx.userId);
     let alive = 0;
     for (const slug2 of owned) {
       if (await store.getCode(slug2)) alive += 1;
@@ -626,7 +722,7 @@ async function createCode(store, input, ctx) {
     slug,
     kind,
     url,
-    keyHash,
+    ownerId: ctx.userId,
     createdAt: now,
     updatedAt: now,
     scans: 0,
@@ -634,19 +730,19 @@ async function createCode(store, input, ctx) {
     ...ctx.license ? { license: ctx.license.id } : {}
   };
   await store.putCode(code);
-  await store.addOwned(keyHash, slug);
-  return { code, key };
+  await store.addUserCode(ctx.userId, slug);
+  return { code };
 }
-async function requireOwner(store, slug, key) {
+async function requireOwner(store, slug, userId) {
   const code = await store.getCode(slug);
   if (!code) throw new ApiError(404, "not_found", "\u041A\u043E\u0434 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
-  if (!sameKey(hashKey(key), code.keyHash)) {
-    throw new ApiError(403, "forbidden", "\u042D\u0442\u043E\u0442 \u043A\u043E\u0434 \u0441\u043E\u0437\u0434\u0430\u043D \u0441 \u0434\u0440\u0443\u0433\u0438\u043C \u043A\u043B\u044E\u0447\u043E\u043C");
+  if (code.ownerId !== userId) {
+    throw new ApiError(403, "forbidden", "\u042D\u0442\u043E\u0442 \u043A\u043E\u0434 \u043F\u0440\u0438\u043D\u0430\u0434\u043B\u0435\u0436\u0438\u0442 \u0434\u0440\u0443\u0433\u043E\u043C\u0443 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0443");
   }
   return code;
 }
-async function updateCode(store, slug, key, patch, selfHost) {
-  const code = await requireOwner(store, slug, key);
+async function updateCode(store, slug, userId, patch, selfHost) {
+  const code = await requireOwner(store, slug, userId);
   if (patch.url !== void 0) {
     code.url = normalizePayload(code.kind ?? "link", patch.url, selfHost);
   }
@@ -655,10 +751,19 @@ async function updateCode(store, slug, key, patch, selfHost) {
   await store.putCode(code);
   return code;
 }
-async function deleteCode(store, slug, key) {
-  const code = await requireOwner(store, slug, key);
+async function deleteCode(store, slug, userId) {
+  const code = await requireOwner(store, slug, userId);
   await store.deleteCode(slug);
-  await store.removeOwned(code.keyHash, slug);
+  await store.removeUserCode(code.ownerId, slug);
+}
+async function listCodes(store, userId, baseUrl) {
+  const slugs = await store.userCodes(userId);
+  const out = [];
+  for (const slug of slugs) {
+    const code = await store.getCode(slug);
+    if (code && code.ownerId === userId) out.push(publicCode(code, baseUrl));
+  }
+  return out.sort((a, b) => b.createdAt - a.createdAt);
 }
 function publicCode(code, baseUrl) {
   return {
@@ -691,9 +796,166 @@ async function handleScan(store, slug, ctx) {
   if (codeKind === "link") return { kind: "redirect", url: code.url };
   return { kind: "page", codeKind, payload: code.url };
 }
-async function codeStats(store, slug, key, days = 30) {
-  const code = await requireOwner(store, slug, key);
+async function codeStats(store, slug, userId, days = 30) {
+  const code = await requireOwner(store, slug, userId);
   return { total: code.scans, days: await store.days(slug, days) };
+}
+
+// src/server/auth.ts
+import { createHash, randomBytes as randomBytes2, scryptSync, timingSafeEqual } from "node:crypto";
+var SCRYPT_N = 16384;
+var SCRYPT_R = 8;
+var SCRYPT_P = 1;
+var KEY_LEN = 32;
+var AuthError = class extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+  status;
+  code;
+};
+function normalizeEmail(value) {
+  return value.trim().toLowerCase();
+}
+function validateEmail(value) {
+  const email = normalizeEmail(value);
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email) || email.length > 254) {
+    throw new AuthError(400, "email_invalid", "\u042D\u0442\u043E \u043D\u0435 \u043F\u043E\u0445\u043E\u0436\u0435 \u043D\u0430 \u0430\u0434\u0440\u0435\u0441 \u043F\u043E\u0447\u0442\u044B");
+  }
+  return email;
+}
+function validatePassword(value) {
+  if (value.length < 8) {
+    throw new AuthError(400, "password_short", "\u041F\u0430\u0440\u043E\u043B\u044C \u043A\u043E\u0440\u043E\u0447\u0435 8 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432");
+  }
+  if (value.length > 200) {
+    throw new AuthError(400, "password_long", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0434\u043B\u0438\u043D\u043D\u044B\u0439 \u043F\u0430\u0440\u043E\u043B\u044C");
+  }
+  return value;
+}
+function hashPassword(password) {
+  const salt = randomBytes2(16);
+  const hash = scryptSync(password, salt, KEY_LEN, {
+    N: SCRYPT_N,
+    r: SCRYPT_R,
+    p: SCRYPT_P
+  });
+  return [
+    "scrypt",
+    SCRYPT_N,
+    SCRYPT_R,
+    SCRYPT_P,
+    salt.toString("base64"),
+    hash.toString("base64")
+  ].join("$");
+}
+function verifyPassword(password, stored) {
+  const parts = stored.split("$");
+  if (parts.length !== 6 || parts[0] !== "scrypt") return false;
+  const [, n, r, p, saltB64, hashB64] = parts;
+  const salt = Buffer.from(saltB64, "base64");
+  const expected = Buffer.from(hashB64, "base64");
+  const actual = scryptSync(password, salt, expected.length, {
+    N: Number(n),
+    r: Number(r),
+    p: Number(p)
+  });
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+function tokenHash(token) {
+  return createHash("sha256").update(`qrix-session:${token}`).digest("hex");
+}
+function newUserId() {
+  return `u_${randomBytes2(9).toString("base64url")}`;
+}
+function newSessionToken() {
+  return randomBytes2(32).toString("base64url");
+}
+async function register(store, input) {
+  const email = validateEmail(input.email);
+  const existing = await store.getUserByEmail(email);
+  if (existing) {
+    if (existing.googleId && !existing.passHash && input.password) {
+      existing.passHash = hashPassword(validatePassword(input.password));
+      await store.putUser(existing);
+      return { user: existing, token: await startSession(store, existing.id) };
+    }
+    throw new AuthError(409, "email_taken", "\u0422\u0430\u043A\u0430\u044F \u043F\u043E\u0447\u0442\u0430 \u0443\u0436\u0435 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u043D\u0430");
+  }
+  const user = {
+    v: 1,
+    id: newUserId(),
+    email,
+    passHash: input.password ? hashPassword(validatePassword(input.password)) : void 0,
+    googleId: input.googleId,
+    name: input.name,
+    plan: "free",
+    createdAt: Date.now()
+  };
+  await store.putUser(user);
+  await store.setEmailIndex(email, user.id);
+  return { user, token: await startSession(store, user.id) };
+}
+async function login(store, input) {
+  const email = normalizeEmail(input.email);
+  const user = await store.getUserByEmail(email);
+  if (!user || !user.passHash || !verifyPassword(input.password, user.passHash)) {
+    throw new AuthError(401, "credentials", "\u041F\u043E\u0447\u0442\u0430 \u0438\u043B\u0438 \u043F\u0430\u0440\u043E\u043B\u044C \u043D\u0435 \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0442");
+  }
+  return { user, token: await startSession(store, user.id) };
+}
+async function loginWithGoogle(store, input) {
+  const email = validateEmail(input.email);
+  const byEmail = await store.getUserByEmail(email);
+  if (byEmail) {
+    if (!byEmail.googleId) {
+      byEmail.googleId = input.googleId;
+      if (input.name && !byEmail.name) byEmail.name = input.name;
+      await store.putUser(byEmail);
+    }
+    return { user: byEmail, token: await startSession(store, byEmail.id) };
+  }
+  const user = {
+    v: 1,
+    id: newUserId(),
+    email,
+    googleId: input.googleId,
+    name: input.name,
+    plan: "free",
+    createdAt: Date.now()
+  };
+  await store.putUser(user);
+  await store.setEmailIndex(email, user.id);
+  return { user, token: await startSession(store, user.id) };
+}
+async function startSession(store, userId) {
+  const token = newSessionToken();
+  const now = Date.now();
+  const session = {
+    userId,
+    createdAt: now,
+    expiresAt: now + SESSION_DAYS * 864e5
+  };
+  await store.putSession(tokenHash(token), session);
+  return token;
+}
+async function userBySession(store, token) {
+  if (!token) return null;
+  const session = await store.getSession(tokenHash(token));
+  if (!session) return null;
+  if (session.expiresAt < Date.now()) {
+    await store.deleteSession(tokenHash(token));
+    return null;
+  }
+  return store.getUser(session.userId);
+}
+async function endSession(store, token) {
+  if (token) await store.deleteSession(tokenHash(token));
+}
+function publicUser(user) {
+  return { id: user.id, email: user.email, name: user.name, plan: user.plan };
 }
 
 // src/server/license.ts
@@ -730,8 +992,29 @@ function verifyLicense(token, secret, now = Date.now()) {
 }
 
 // src/server/router.ts
-var KEY_HEADER = "x-qrix-key";
 var LICENSE_HEADER = "x-qrix-license";
+var SESSION_COOKIE = "qrix_session";
+function readCookie(req, name) {
+  const raw = header(req, "cookie");
+  if (!raw) return "";
+  for (const part of raw.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return "";
+}
+function cookieFor(token, maxAge, host) {
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  const parts = [
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAge}`
+  ];
+  if (!local) parts.push("Secure");
+  return parts.join("; ");
+}
 var CREATE_LIMIT = 20;
 var API_LIMIT = 120;
 function json(res, status, body) {
@@ -807,6 +1090,13 @@ function readLicense(req, env) {
 function str(value) {
   return typeof value === "string" ? value : void 0;
 }
+function requireJson(req) {
+  const type = header(req, "content-type");
+  if (req.method === "GET") return;
+  if (!type.includes("application/json")) {
+    throw new ApiError(415, "json_required", "\u041D\u0443\u0436\u0435\u043D Content-Type: application/json");
+  }
+}
 function createHandler(env) {
   const store = createStore(env);
   const salt = env.QR_IP_SALT || "qrix-dev-salt";
@@ -862,88 +1152,154 @@ function createHandler(env) {
         const ip = clientIp(req);
         const limit = await store.rateLimit(`api:${visitorId(ip, salt)}`, API_LIMIT, 60);
         if (!limit.ok) throw new ApiError(429, "rate_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u0437\u0430\u043F\u0440\u043E\u0441\u043E\u0432, \u043F\u043E\u0434\u043E\u0436\u0434\u0438\u0442\u0435 \u043C\u0438\u043D\u0443\u0442\u0443");
+        const base = baseUrlOf(req, env);
+        const host = header(req, "x-forwarded-host") || header(req, "host") || "qr-ix.com";
+        const token = readCookie(req, SESSION_COOKIE);
+        const me = token ? await userBySession(store, token) : null;
         if (path === "/api/health" && method === "GET") {
-          json(res, 200, { ok: true, store: store.kind });
+          json(res, 200, { ok: true, store: store.kind, google: Boolean(env.GOOGLE_CLIENT_ID) });
+          return;
+        }
+        if (path === "/api/auth/register" && method === "POST") {
+          requireJson(req);
+          const rl = await store.rateLimit(`reg:${visitorId(ip, salt)}`, 10, 3600);
+          if (!rl.ok) throw new ApiError(429, "reg_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043F\u043E\u043F\u044B\u0442\u043E\u043A, \u043F\u043E\u0434\u043E\u0436\u0434\u0438\u0442\u0435 \u0447\u0430\u0441");
+          const body = await readJson(req);
+          const email = validateEmail(str(body.email) ?? "");
+          const password = validatePassword(str(body.password) ?? "");
+          const result = await register(store, { email, password });
+          res.setHeader("Set-Cookie", cookieFor(result.token, SESSION_DAYS * 86400, host));
+          json(res, 201, { user: publicUser(result.user) });
+          return;
+        }
+        if (path === "/api/auth/login" && method === "POST") {
+          requireJson(req);
+          const body = await readJson(req);
+          const email = normalizeEmail(str(body.email) ?? "");
+          const rl = await store.rateLimit(`login:${email}:${visitorId(ip, salt)}`, 10, 900);
+          if (!rl.ok) throw new ApiError(429, "login_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u0432\u0445\u043E\u0434\u0430");
+          const result = await login(store, { email, password: str(body.password) ?? "" });
+          res.setHeader("Set-Cookie", cookieFor(result.token, SESSION_DAYS * 86400, host));
+          json(res, 200, { user: publicUser(result.user) });
+          return;
+        }
+        if (path === "/api/auth/logout" && method === "POST") {
+          requireJson(req);
+          if (token) await endSession(store, token);
+          res.setHeader("Set-Cookie", cookieFor("", 0, host));
+          json(res, 200, { ok: true });
+          return;
+        }
+        if (path === "/api/auth/me" && method === "GET") {
+          if (!me) throw new ApiError(401, "unauthorized", "\u041D\u0443\u0436\u0435\u043D \u0432\u0445\u043E\u0434");
+          json(res, 200, { user: publicUser(me) });
+          return;
+        }
+        if (path === "/api/auth/google" && method === "GET") {
+          if (!env.GOOGLE_CLIENT_ID) {
+            throw new ApiError(501, "google_off", "\u0412\u0445\u043E\u0434 \u0447\u0435\u0440\u0435\u0437 Google \u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D");
+          }
+          const state = randomState();
+          const redirect = `${base}/api/auth/google/callback`;
+          const target = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+            client_id: env.GOOGLE_CLIENT_ID,
+            redirect_uri: redirect,
+            response_type: "code",
+            scope: "openid email profile",
+            state,
+            access_type: "online",
+            prompt: "select_account"
+          }).toString();
+          res.writeHead(302, {
+            Location: target,
+            "Set-Cookie": `qrix_oauth_state=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`,
+            "Cache-Control": "no-store"
+          });
+          res.end();
+          return;
+        }
+        if (path === "/api/auth/google/callback" && method === "GET") {
+          const code = url.searchParams.get("code") ?? "";
+          const state = url.searchParams.get("state") ?? "";
+          const expected = readCookie(req, "qrix_oauth_state");
+          if (!code || !state || !expected || state !== expected) {
+            throw new ApiError(400, "oauth_state", "\u0421\u0435\u0441\u0441\u0438\u044F \u0432\u0445\u043E\u0434\u0430 \u0438\u0441\u0442\u0435\u043A\u043B\u0430, \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0441\u043D\u043E\u0432\u0430");
+          }
+          if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+            throw new ApiError(501, "google_off", "\u0412\u0445\u043E\u0434 \u0447\u0435\u0440\u0435\u0437 Google \u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D");
+          }
+          const profile = await googleProfile(code, `${base}/api/auth/google/callback`, env);
+          const result = await loginWithGoogle(store, profile);
+          res.writeHead(302, {
+            Location: `${base}/dynamic`,
+            "Set-Cookie": cookieFor(result.token, SESSION_DAYS * 86400, host),
+            "Cache-Control": "no-store"
+          });
+          res.end();
+          return;
+        }
+        const requireUser = () => {
+          if (!me) throw new ApiError(401, "unauthorized", "\u041D\u0443\u0436\u0435\u043D \u0432\u0445\u043E\u0434 \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442");
+          return me;
+        };
+        if (path === "/api/codes" && method === "GET") {
+          const user = requireUser();
+          json(res, 200, { codes: await listCodes(store, user.id, base) });
           return;
         }
         if (path === "/api/codes" && method === "POST") {
+          requireJson(req);
+          const user = requireUser();
           const body = await readJson(req);
-          const url2 = str(body.url);
-          if (!url2) throw new ApiError(400, "url_required", "\u041D\u0443\u0436\u0435\u043D \u0430\u0434\u0440\u0435\u0441 \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F");
-          const createLimit = await store.rateLimit(
-            `create:${visitorId(ip, salt)}`,
-            CREATE_LIMIT,
-            3600
-          );
+          const value = str(body.url);
+          if (!value) throw new ApiError(400, "url_required", "\u041D\u0443\u0436\u043D\u043E \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043A\u043E\u0434\u0430");
+          const createLimit = await store.rateLimit(`create:${user.id}`, CREATE_LIMIT, 3600);
           if (!createLimit.ok) {
             throw new ApiError(429, "create_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043D\u043E\u0432\u044B\u0445 \u043A\u043E\u0434\u043E\u0432 \u0437\u0430 \u0447\u0430\u0441");
           }
           const rawKind = str(body.kind);
           const kind = rawKind && CODE_KINDS.includes(rawKind) ? rawKind : "link";
-          const key = header(req, KEY_HEADER) || void 0;
           const license = readLicense(req, env);
           const result = await createCode(
             store,
-            { url: url2, kind, slug: str(body.slug) },
-            { key, license, baseUrl: baseUrlOf(req, env), selfHost }
+            { url: value, kind, slug: str(body.slug) },
+            { userId: user.id, license, baseUrl: base, selfHost }
           );
           json(res, 201, {
-            code: publicCode(result.code, baseUrlOf(req, env)),
-            key: result.key,
+            code: publicCode(result.code, base),
             licensed: Boolean(license)
           });
           return;
         }
-        if (path === "/api/codes" && method === "GET") {
-          const raw = url.searchParams.get("slugs") ?? "";
-          const slugs = raw.split(",").map((s) => s.trim().toLowerCase()).filter((s) => /^[a-z0-9-]{1,64}$/.test(s)).slice(0, 100);
-          const base = baseUrlOf(req, env);
-          const out = [];
-          for (const slug of slugs) {
-            const code = await store.getCode(slug);
-            if (code) out.push(publicCode(code, base));
-          }
-          json(res, 200, { codes: out });
-          return;
-        }
         const single = path.match(/^\/api\/codes\/([A-Za-z0-9-]{1,64})(\/stats)?$/);
         if (single) {
+          const user = requireUser();
           const slug = single[1].toLowerCase();
           const wantsStats = Boolean(single[2]);
-          const key = header(req, KEY_HEADER);
-          const base = baseUrlOf(req, env);
           if (wantsStats && method === "GET") {
-            if (!key) throw new ApiError(401, "key_required", "\u041D\u0443\u0436\u0435\u043D \u043A\u043B\u044E\u0447 \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430");
-            const stats = await codeStats(store, slug, key);
-            json(res, 200, stats);
+            json(res, 200, await codeStats(store, slug, user.id));
             return;
           }
           if (method === "GET") {
-            const code = await store.getCode(slug);
-            if (!code) throw new ApiError(404, "not_found", "\u041A\u043E\u0434 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
-            const owned = key ? await requireOwner(store, slug, key) : null;
-            json(res, 200, {
-              code: publicCode(owned ?? code, base),
-              owner: Boolean(owned)
-            });
+            const code = await requireOwner(store, slug, user.id);
+            json(res, 200, { code: publicCode(code, base) });
             return;
           }
-          if (method === "PATCH" || method === "DELETE") {
-            if (!key) throw new ApiError(401, "key_required", "\u041D\u0443\u0436\u0435\u043D \u043A\u043B\u044E\u0447 \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430");
-            const existing = await requireOwner(store, slug, key);
-            const slugKind = existing.kind ?? "link";
-            if (method === "DELETE") {
-              await deleteCode(store, slug, key);
-              json(res, 200, { ok: true });
-              return;
-            }
+          if (method === "DELETE") {
+            await deleteCode(store, slug, user.id);
+            json(res, 200, { ok: true });
+            return;
+          }
+          if (method === "PATCH") {
+            requireJson(req);
+            const existing = await requireOwner(store, slug, user.id);
             const body = await readJson(req);
             const patch = {};
             if (typeof body.url === "string") {
-              patch.url = normalizePayload(slugKind, body.url, selfHost);
+              patch.url = normalizePayload(existing.kind ?? "link", body.url, selfHost);
             }
             if (typeof body.paused === "boolean") patch.paused = body.paused;
-            const code = await updateCode(store, slug, key, patch, selfHost);
+            const code = await updateCode(store, slug, user.id, patch, selfHost);
             json(res, 200, { code: publicCode(code, base) });
             return;
           }
@@ -1026,6 +1382,39 @@ function payloadPage(kind, payload, slug) {
   });
 </script>
 </body></html>`;
+}
+function randomState() {
+  return createHash2("sha256").update(`${Date.now()}:${Math.random()}:${process.hrtime.bigint()}`).digest("hex").slice(0, 32);
+}
+async function googleProfile(code, redirectUri, env) {
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID ?? "",
+      client_secret: env.GOOGLE_CLIENT_SECRET ?? "",
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code"
+    }).toString()
+  });
+  if (!tokenRes.ok) {
+    throw new ApiError(401, "google_token", "Google \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043B \u0432\u0445\u043E\u0434");
+  }
+  const tokens = await tokenRes.json();
+  if (!tokens.access_token) throw new ApiError(401, "google_token", "Google \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043B \u0432\u0445\u043E\u0434");
+  const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokens.access_token}` }
+  });
+  if (!infoRes.ok) throw new ApiError(401, "google_profile", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C Google");
+  const info = await infoRes.json();
+  if (!info.sub || !info.email) {
+    throw new ApiError(401, "google_profile", "\u0412 \u043F\u0440\u043E\u0444\u0438\u043B\u0435 Google \u043D\u0435\u0442 \u043F\u043E\u0447\u0442\u044B");
+  }
+  if (info.email_verified === false) {
+    throw new ApiError(403, "google_email", "\u041F\u043E\u0447\u0442\u0430 \u0432 Google \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0430");
+  }
+  return { googleId: info.sub, email: info.email, name: info.name };
 }
 function shell(title, text) {
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8">

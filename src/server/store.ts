@@ -13,7 +13,7 @@ import { redisConfig } from "../../lib/redis";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Code, DayStats } from "./schema";
+import type { Code, DayStats, Session, User } from "./schema";
 
 export type RateLimit = { ok: boolean; remaining: number };
 
@@ -23,10 +23,19 @@ export interface Store {
   getCode(slug: string): Promise<Code | null>;
   putCode(code: Code): Promise<void>;
   deleteCode(slug: string): Promise<void>;
-  /** Слаги, созданные этим владельцем (по хешу ключа). */
-  ownedSlugs(keyHash: string): Promise<string[]>;
-  addOwned(keyHash: string, slug: string): Promise<void>;
-  removeOwned(keyHash: string, slug: string): Promise<void>;
+  /** Слаги, которые принадлежат пользователю. */
+  userCodes(userId: string): Promise<string[]>;
+  addUserCode(userId: string, slug: string): Promise<void>;
+  removeUserCode(userId: string, slug: string): Promise<void>;
+
+  /** Аккаунты и сессии. */
+  getUser(id: string): Promise<User | null>;
+  getUserByEmail(email: string): Promise<User | null>;
+  putUser(user: User): Promise<void>;
+  setEmailIndex(email: string, userId: string): Promise<void>;
+  putSession(tokenHash: string, session: Session): Promise<void>;
+  getSession(tokenHash: string): Promise<Session | null>;
+  deleteSession(tokenHash: string): Promise<void>;
   /** Атомарно увеличивает общий счётчик и возвращает новое значение. */
   incrScans(slug: string): Promise<number>;
   /** Записывает один уникальный визит в статистику дня: скан, страну, устройство. */
@@ -53,7 +62,10 @@ export function lastDays(days: number, now = Date.now()): string[] {
 
 type FileState = {
   codes: Record<string, Code>;
-  owned: Record<string, string[]>;
+  users: Record<string, User>;
+  emails: Record<string, string>;
+  sessions: Record<string, Session>;
+  userCodes: Record<string, string[]>;
   days: Record<string, Record<string, DayStats>>;
   visits: Record<string, number>;
   limits: Record<string, { count: number; reset: number }>;
@@ -79,13 +91,25 @@ export class FileStore implements Store {
       const parsed = JSON.parse(raw) as Partial<FileState>;
       return {
         codes: parsed.codes ?? {},
-        owned: parsed.owned ?? {},
+        users: parsed.users ?? {},
+        emails: parsed.emails ?? {},
+        sessions: parsed.sessions ?? {},
+        userCodes: parsed.userCodes ?? {},
         days: parsed.days ?? {},
         visits: parsed.visits ?? {},
         limits: parsed.limits ?? {},
       };
     } catch {
-      return { codes: {}, owned: {}, days: {}, visits: {}, limits: {} };
+      return {
+        codes: {},
+        users: {},
+        emails: {},
+        sessions: {},
+        userCodes: {},
+        days: {},
+        visits: {},
+        limits: {},
+      };
     }
   }
 
@@ -127,20 +151,53 @@ export class FileStore implements Store {
     await this.flush();
   }
 
-  async ownedSlugs(keyHash: string): Promise<string[]> {
-    return this.state.owned[keyHash] ?? [];
+  async userCodes(userId: string): Promise<string[]> {
+    return this.state.userCodes[userId] ?? [];
   }
 
-  async addOwned(keyHash: string, slug: string): Promise<void> {
-    const list = this.state.owned[keyHash] ?? [];
+  async addUserCode(userId: string, slug: string): Promise<void> {
+    const list = this.state.userCodes[userId] ?? [];
     if (!list.includes(slug)) list.push(slug);
-    this.state.owned[keyHash] = list;
+    this.state.userCodes[userId] = list;
     await this.flush();
   }
 
-  async removeOwned(keyHash: string, slug: string): Promise<void> {
-    const list = this.state.owned[keyHash] ?? [];
-    this.state.owned[keyHash] = list.filter((s) => s !== slug);
+  async removeUserCode(userId: string, slug: string): Promise<void> {
+    const list = this.state.userCodes[userId] ?? [];
+    this.state.userCodes[userId] = list.filter((s) => s !== slug);
+    await this.flush();
+  }
+
+  async getUser(id: string): Promise<User | null> {
+    return this.state.users[id] ?? null;
+  }
+
+  async getUserByEmail(email: string): Promise<User | null> {
+    const id = this.state.emails[email.trim().toLowerCase()];
+    return id ? (this.state.users[id] ?? null) : null;
+  }
+
+  async putUser(user: User): Promise<void> {
+    this.state.users[user.id] = user;
+    await this.flush();
+  }
+
+  async setEmailIndex(email: string, userId: string): Promise<void> {
+    this.state.emails[email.trim().toLowerCase()] = userId;
+    await this.flush();
+  }
+
+  async putSession(tokenHash: string, session: Session): Promise<void> {
+    this.state.sessions[tokenHash] = session;
+    await this.flush();
+  }
+
+  async getSession(tokenHash: string): Promise<Session | null> {
+    return this.state.sessions[tokenHash] ?? null;
+  }
+
+  async deleteSession(tokenHash: string): Promise<void> {
+    delete this.state.sessions[tokenHash];
     await this.flush();
   }
 
@@ -247,7 +304,7 @@ export class RedisStore implements Store {
       // старые записи без поля считаем ссылкой
       kind: (map.kind as Code["kind"]) ?? "link",
       url: map.url,
-      keyHash: map.keyHash,
+      ownerId: map.ownerId ?? "",
       createdAt: Number(map.createdAt ?? 0),
       updatedAt: Number(map.updatedAt ?? 0),
       scans: Number(map.scans ?? 0),
@@ -267,8 +324,8 @@ export class RedisStore implements Store {
         code.kind ?? "link",
         "url",
         code.url,
-        "keyHash",
-        code.keyHash,
+        "ownerId",
+        code.ownerId,
         "createdAt",
         String(code.createdAt),
         "updatedAt",
@@ -279,28 +336,104 @@ export class RedisStore implements Store {
         code.paused ? "1" : "0",
         ...(code.license ? ["license", code.license] : []),
       ],
-      ["SADD", `owner:${code.keyHash}`, code.slug],
+      ["SADD", `ucodes:${code.ownerId}`, code.slug],
     ]);
   }
 
   async deleteCode(slug: string): Promise<void> {
     const code = await this.getCode(slug);
     const commands: unknown[][] = [["DEL", `code:${slug}`]];
-    if (code) commands.push(["SREM", `owner:${code.keyHash}`, slug]);
+    if (code?.ownerId) commands.push(["SREM", `ucodes:${code.ownerId}`, slug]);
     await this.pipeline(commands);
   }
 
-  async ownedSlugs(keyHash: string): Promise<string[]> {
-    const rows = (await this.single(["SMEMBERS", `owner:${keyHash}`])) as string[] | null;
+  async userCodes(userId: string): Promise<string[]> {
+    const rows = (await this.single(["SMEMBERS", `ucodes:${userId}`])) as string[] | null;
     return rows ?? [];
   }
 
-  async addOwned(keyHash: string, slug: string): Promise<void> {
-    await this.single(["SADD", `owner:${keyHash}`, slug]);
+  async addUserCode(userId: string, slug: string): Promise<void> {
+    await this.single(["SADD", `ucodes:${userId}`, slug]);
   }
 
-  async removeOwned(keyHash: string, slug: string): Promise<void> {
-    await this.single(["SREM", `owner:${keyHash}`, slug]);
+  async removeUserCode(userId: string, slug: string): Promise<void> {
+    await this.single(["SREM", `ucodes:${userId}`, slug]);
+  }
+
+  async getUser(id: string): Promise<User | null> {
+    const rows = (await this.single(["HGETALL", `user:${id}`])) as string[] | null;
+    if (!rows || rows.length === 0) return null;
+    const map: Record<string, string> = {};
+    for (let i = 0; i < rows.length; i += 2) map[rows[i]] = rows[i + 1];
+    return {
+      v: Number(map.v ?? 1),
+      id,
+      email: map.email,
+      passHash: map.passHash || undefined,
+      googleId: map.googleId || undefined,
+      name: map.name || undefined,
+      plan: (map.plan as User["plan"]) ?? "free",
+      createdAt: Number(map.createdAt ?? 0),
+    };
+  }
+
+  async getUserByEmail(email: string): Promise<User | null> {
+    const id = (await this.single(["GET", `email:${email.trim().toLowerCase()}`])) as string | null;
+    return id ? this.getUser(id) : null;
+  }
+
+  async putUser(user: User): Promise<void> {
+    const fields: (string | number)[] = [
+      "v",
+      user.v,
+      "email",
+      user.email,
+      "plan",
+      user.plan,
+      "createdAt",
+      user.createdAt,
+    ];
+    if (user.passHash) fields.push("passHash", user.passHash);
+    if (user.googleId) fields.push("googleId", user.googleId);
+    if (user.name) fields.push("name", user.name);
+    await this.single(["HSET", `user:${user.id}`, ...fields]);
+  }
+
+  async setEmailIndex(email: string, userId: string): Promise<void> {
+    await this.single(["SET", `email:${email.trim().toLowerCase()}`, userId]);
+  }
+
+  async putSession(tokenHash: string, session: Session): Promise<void> {
+    const ttl = Math.max(60, Math.floor((session.expiresAt - Date.now()) / 1000));
+    await this.pipeline([
+      [
+        "HSET",
+        `sess:${tokenHash}`,
+        "userId",
+        session.userId,
+        "createdAt",
+        String(session.createdAt),
+        "expiresAt",
+        String(session.expiresAt),
+      ],
+      ["EXPIRE", `sess:${tokenHash}`, ttl],
+    ]);
+  }
+
+  async getSession(tokenHash: string): Promise<Session | null> {
+    const rows = (await this.single(["HGETALL", `sess:${tokenHash}`])) as string[] | null;
+    if (!rows || rows.length === 0) return null;
+    const map: Record<string, string> = {};
+    for (let i = 0; i < rows.length; i += 2) map[rows[i]] = rows[i + 1];
+    return {
+      userId: map.userId,
+      createdAt: Number(map.createdAt ?? 0),
+      expiresAt: Number(map.expiresAt ?? 0),
+    };
+  }
+
+  async deleteSession(tokenHash: string): Promise<void> {
+    await this.single(["DEL", `sess:${tokenHash}`]);
   }
 
   async incrScans(slug: string): Promise<number> {

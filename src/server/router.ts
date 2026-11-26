@@ -13,13 +13,25 @@ import {
   createCode,
   deleteCode,
   handleScan,
+  listCodes,
   normalizePayload,
   publicCode,
   requireOwner,
   updateCode,
 } from "./codes";
+import {
+  endSession,
+  login,
+  loginWithGoogle,
+  normalizeEmail,
+  publicUser,
+  register,
+  userBySession,
+  validateEmail,
+  validatePassword,
+} from "./auth";
 import type { CodeKind } from "./schema";
-import { CODE_KINDS } from "./schema";
+import { CODE_KINDS, SESSION_DAYS } from "./schema";
 import { verifyLicense, type LicensePayload } from "./license";
 import { createStore, dayKey, type Store } from "./store";
 
@@ -27,10 +39,35 @@ type Env = Record<string, string | undefined>;
 
 export type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 
-/** Заголовок с ключом владельца. */
-const KEY_HEADER = "x-qrix-key";
 /** Заголовок с лицензией. */
 const LICENSE_HEADER = "x-qrix-license";
+
+/** Cookie сессии: httponly, чтобы её не достал скрипт на странице. */
+const SESSION_COOKIE = "qrix_session";
+
+function readCookie(req: IncomingMessage, name: string): string {
+  const raw = header(req, "cookie");
+  if (!raw) return "";
+  for (const part of raw.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return "";
+}
+
+/** Secure ставим всегда, кроме локальной разработки по http. */
+function cookieFor(token: string, maxAge: number, host: string): string {
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  const parts = [
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAge}`,
+  ];
+  if (!local) parts.push("Secure");
+  return parts.join("; ");
+}
 
 /** Сколько кодов можно создать за час с одного адреса. */
 const CREATE_LIMIT = 20;
@@ -128,6 +165,15 @@ function str(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** Тело запроса на мутацию должно быть JSON: простая защита от CSRF. */
+function requireJson(req: IncomingMessage): void {
+  const type = header(req, "content-type");
+  if (req.method === "GET") return;
+  if (!type.includes("application/json")) {
+    throw new ApiError(415, "json_required", "Нужен Content-Type: application/json");
+  }
+}
+
 /**
  * Собирает обработчик с привязанным хранилищем. Вызывается один раз на
  * холодный старт функции.
@@ -195,22 +241,126 @@ export function createHandler(env: Env): Handler {
         const limit = await store.rateLimit(`api:${visitorId(ip, salt)}`, API_LIMIT, 60);
         if (!limit.ok) throw new ApiError(429, "rate_limited", "Слишком много запросов, подождите минуту");
 
+        const base = baseUrlOf(req, env);
+        const host = header(req, "x-forwarded-host") || header(req, "host") || "qr-ix.com";
+        const token = readCookie(req, SESSION_COOKIE);
+        const me = token ? await userBySession(store, token) : null;
+
         if (path === "/api/health" && method === "GET") {
-          json(res, 200, { ok: true, store: store.kind });
+          json(res, 200, { ok: true, store: store.kind, google: Boolean(env.GOOGLE_CLIENT_ID) });
           return;
         }
 
-        // POST /api/codes — создать
-        if (path === "/api/codes" && method === "POST") {
+        // --- вход и регистрация -------------------------------------
+        if (path === "/api/auth/register" && method === "POST") {
+          requireJson(req);
+          // перебор регистраций с одного адреса
+          const rl = await store.rateLimit(`reg:${visitorId(ip, salt)}`, 10, 3600);
+          if (!rl.ok) throw new ApiError(429, "reg_limited", "Слишком много попыток, подождите час");
           const body = await readJson(req);
-          const url = str(body.url);
-          if (!url) throw new ApiError(400, "url_required", "Нужен адрес назначения");
+          const email = validateEmail(str(body.email) ?? "");
+          const password = validatePassword(str(body.password) ?? "");
+          const result = await register(store, { email, password });
+          res.setHeader("Set-Cookie", cookieFor(result.token, SESSION_DAYS * 86400, host));
+          json(res, 201, { user: publicUser(result.user) });
+          return;
+        }
 
-          const createLimit = await store.rateLimit(
-            `create:${visitorId(ip, salt)}`,
-            CREATE_LIMIT,
-            3600
-          );
+        if (path === "/api/auth/login" && method === "POST") {
+          requireJson(req);
+          const body = await readJson(req);
+          const email = normalizeEmail(str(body.email) ?? "");
+          // защита от подбора: 10 попыток на адрес за 15 минут
+          const rl = await store.rateLimit(`login:${email}:${visitorId(ip, salt)}`, 10, 900);
+          if (!rl.ok) throw new ApiError(429, "login_limited", "Слишком много попыток входа");
+          const result = await login(store, { email, password: str(body.password) ?? "" });
+          res.setHeader("Set-Cookie", cookieFor(result.token, SESSION_DAYS * 86400, host));
+          json(res, 200, { user: publicUser(result.user) });
+          return;
+        }
+
+        if (path === "/api/auth/logout" && method === "POST") {
+          requireJson(req);
+          if (token) await endSession(store, token);
+          res.setHeader("Set-Cookie", cookieFor("", 0, host));
+          json(res, 200, { ok: true });
+          return;
+        }
+
+        if (path === "/api/auth/me" && method === "GET") {
+          if (!me) throw new ApiError(401, "unauthorized", "Нужен вход");
+          json(res, 200, { user: publicUser(me) });
+          return;
+        }
+
+        // --- Google OAuth --------------------------------------------
+        if (path === "/api/auth/google" && method === "GET") {
+          if (!env.GOOGLE_CLIENT_ID) {
+            throw new ApiError(501, "google_off", "Вход через Google не настроен");
+          }
+          const state = randomState();
+          const redirect = `${base}/api/auth/google/callback`;
+          const target =
+            "https://accounts.google.com/o/oauth2/v2/auth?" +
+            new URLSearchParams({
+              client_id: env.GOOGLE_CLIENT_ID,
+              redirect_uri: redirect,
+              response_type: "code",
+              scope: "openid email profile",
+              state,
+              access_type: "online",
+              prompt: "select_account",
+            }).toString();
+          res.writeHead(302, {
+            Location: target,
+            "Set-Cookie": `qrix_oauth_state=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`,
+            "Cache-Control": "no-store",
+          });
+          res.end();
+          return;
+        }
+
+        if (path === "/api/auth/google/callback" && method === "GET") {
+          const code = url.searchParams.get("code") ?? "";
+          const state = url.searchParams.get("state") ?? "";
+          const expected = readCookie(req, "qrix_oauth_state");
+          if (!code || !state || !expected || state !== expected) {
+            throw new ApiError(400, "oauth_state", "Сессия входа истекла, попробуйте снова");
+          }
+          if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+            throw new ApiError(501, "google_off", "Вход через Google не настроен");
+          }
+          const profile = await googleProfile(code, `${base}/api/auth/google/callback`, env);
+          const result = await loginWithGoogle(store, profile);
+          res.writeHead(302, {
+            Location: `${base}/dynamic`,
+            "Set-Cookie": cookieFor(result.token, SESSION_DAYS * 86400, host),
+            "Cache-Control": "no-store",
+          });
+          res.end();
+          return;
+        }
+
+        // --- коды: всё требует входа ---------------------------------
+        const requireUser = () => {
+          if (!me) throw new ApiError(401, "unauthorized", "Нужен вход в аккаунт");
+          return me;
+        };
+
+        if (path === "/api/codes" && method === "GET") {
+          const user = requireUser();
+          json(res, 200, { codes: await listCodes(store, user.id, base) });
+          return;
+        }
+
+        if (path === "/api/codes" && method === "POST") {
+          requireJson(req);
+          const user = requireUser();
+          const body = await readJson(req);
+          const value = str(body.url);
+          if (!value) throw new ApiError(400, "url_required", "Нужно содержимое кода");
+
+          const createLimit = await store.rateLimit(`create:${user.id}`, CREATE_LIMIT, 3600);
           if (!createLimit.ok) {
             throw new ApiError(429, "create_limited", "Слишком много новых кодов за час");
           }
@@ -218,84 +368,53 @@ export function createHandler(env: Env): Handler {
           const rawKind = str(body.kind);
           const kind: CodeKind =
             rawKind && CODE_KINDS.includes(rawKind as CodeKind) ? (rawKind as CodeKind) : "link";
-          const key = header(req, KEY_HEADER) || undefined;
           const license = readLicense(req, env);
           const result = await createCode(
             store,
-            { url, kind, slug: str(body.slug) },
-            { key, license, baseUrl: baseUrlOf(req, env), selfHost }
+            { url: value, kind, slug: str(body.slug) },
+            { userId: user.id, license, baseUrl: base, selfHost }
           );
 
-          // ключ отдаётся один раз — сохранить его должен клиент
           json(res, 201, {
-            code: publicCode(result.code, baseUrlOf(req, env)),
-            key: result.key,
+            code: publicCode(result.code, base),
             licensed: Boolean(license),
           });
           return;
         }
 
-        // GET /api/codes?slugs=a,b,c — список по известным адресам
-        if (path === "/api/codes" && method === "GET") {
-          const raw = url.searchParams.get("slugs") ?? "";
-          const slugs = raw
-            .split(",")
-            .map((s) => s.trim().toLowerCase())
-            .filter((s) => /^[a-z0-9-]{1,64}$/.test(s))
-            .slice(0, 100);
-          const base = baseUrlOf(req, env);
-          const out: unknown[] = [];
-          for (const slug of slugs) {
-            const code = await store.getCode(slug);
-            // чужие коды не раскрываем: только те, что реально существуют
-            if (code) out.push(publicCode(code, base));
-          }
-          json(res, 200, { codes: out });
-          return;
-        }
-
         const single = path.match(/^\/api\/codes\/([A-Za-z0-9-]{1,64})(\/stats)?$/);
         if (single) {
+          const user = requireUser();
           const slug = single[1].toLowerCase();
           const wantsStats = Boolean(single[2]);
-          const key = header(req, KEY_HEADER);
-          const base = baseUrlOf(req, env);
 
           if (wantsStats && method === "GET") {
-            if (!key) throw new ApiError(401, "key_required", "Нужен ключ владельца");
-            const stats = await codeStats(store, slug, key);
-            json(res, 200, stats);
+            json(res, 200, await codeStats(store, slug, user.id));
             return;
           }
 
           if (method === "GET") {
-            const code = await store.getCode(slug);
-            if (!code) throw new ApiError(404, "not_found", "Код не найден");
-            // без ключа отдаём только адрес и счётчик: этого хватает превью
-            const owned = key ? await requireOwner(store, slug, key) : null;
-            json(res, 200, {
-              code: publicCode(owned ?? code, base),
-              owner: Boolean(owned),
-            });
+            const code = await requireOwner(store, slug, user.id);
+            json(res, 200, { code: publicCode(code, base) });
             return;
           }
 
-          if (method === "PATCH" || method === "DELETE") {
-            if (!key) throw new ApiError(401, "key_required", "Нужен ключ владельца");
-            const existing = await requireOwner(store, slug, key);
-            const slugKind = existing.kind ?? "link";
-            if (method === "DELETE") {
-              await deleteCode(store, slug, key);
-              json(res, 200, { ok: true });
-              return;
-            }
+          if (method === "DELETE") {
+            await deleteCode(store, slug, user.id);
+            json(res, 200, { ok: true });
+            return;
+          }
+
+          if (method === "PATCH") {
+            requireJson(req);
+            const existing = await requireOwner(store, slug, user.id);
             const body = await readJson(req);
             const patch: { url?: string; paused?: boolean } = {};
             if (typeof body.url === "string") {
-              patch.url = normalizePayload(slugKind, body.url, selfHost);
+              patch.url = normalizePayload(existing.kind ?? "link", body.url, selfHost);
             }
             if (typeof body.paused === "boolean") patch.paused = body.paused;
-            const code = await updateCode(store, slug, key, patch, selfHost);
+            const code = await updateCode(store, slug, user.id, patch, selfHost);
             json(res, 200, { code: publicCode(code, base) });
             return;
           }
@@ -407,6 +526,57 @@ function payloadPage(kind: CodeKind, payload: string, slug: string): string {
   });
 </script>
 </body></html>`;
+}
+
+/** Случайный state для OAuth: связывает редирект с этой попыткой входа. */
+function randomState(): string {
+  return createHash("sha256")
+    .update(`${Date.now()}:${Math.random()}:${process.hrtime.bigint()}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+/** Обменивает код Google на профиль: почта, идентификатор и имя. */
+async function googleProfile(
+  code: string,
+  redirectUri: string,
+  env: Env
+): Promise<{ googleId: string; email: string; name?: string }> {
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID ?? "",
+      client_secret: env.GOOGLE_CLIENT_SECRET ?? "",
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    }).toString(),
+  });
+  if (!tokenRes.ok) {
+    throw new ApiError(401, "google_token", "Google не подтвердил вход");
+  }
+  const tokens = (await tokenRes.json()) as { access_token?: string };
+  if (!tokens.access_token) throw new ApiError(401, "google_token", "Google не подтвердил вход");
+
+  const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokens.access_token}` },
+  });
+  if (!infoRes.ok) throw new ApiError(401, "google_profile", "Не удалось получить профиль Google");
+
+  const info = (await infoRes.json()) as {
+    sub?: string;
+    email?: string;
+    name?: string;
+    email_verified?: boolean;
+  };
+  if (!info.sub || !info.email) {
+    throw new ApiError(401, "google_profile", "В профиле Google нет почты");
+  }
+  if (info.email_verified === false) {
+    throw new ApiError(403, "google_email", "Почта в Google не подтверждена");
+  }
+  return { googleId: info.sub, email: info.email, name: info.name };
 }
 
 function shell(title: string, text: string): string {

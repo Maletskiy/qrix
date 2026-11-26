@@ -96,7 +96,10 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
     let alive = true;
     refreshDynamicCodes()
       .then((list) => {
-        if (alive) setCodes(list);
+        if (!alive) return;
+        setCodes(list);
+        // только что вошедший человек сразу видит свой последний код в превью
+        if (list.length > 0) onSelect(list[0]);
       })
       .catch(() => {
         /* нет бэкенда или база недоступна — панель просто пустая */
@@ -108,7 +111,7 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
       alive = false;
       if (copyTimer.current) window.clearTimeout(copyTimer.current);
     };
-  }, []);
+  }, [onSelect]);
 
   const left = Math.max(0, FREE_CODES - codes.length);
 
@@ -147,13 +150,12 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
   };
 
   const saveTarget = async (code: DynamicCode) => {
-    const key = code.key;
     const next = (targets[code.slug] ?? code.url).trim();
-    if (!key || !next || next === code.url) return;
+    if (!next || next === code.url) return;
     setBusy(code.slug);
     setError(null);
     try {
-      const updated = await updateDynamicCode(code.slug, key, { url: next });
+      const updated = await updateDynamicCode(code.slug, { url: next });
       track("dyn_edit", {});
       setCodes((prev) => prev.map((row) => (row.slug === code.slug ? updated : row)));
       setTargets((prev) => {
@@ -169,11 +171,10 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
   };
 
   const togglePause = async (code: DynamicCode) => {
-    if (!code.key) return;
     setBusy(code.slug);
     setError(null);
     try {
-      const updated = await updateDynamicCode(code.slug, code.key, { paused: !code.paused });
+      const updated = await updateDynamicCode(code.slug, { paused: !code.paused });
       setCodes((prev) => prev.map((row) => (row.slug === code.slug ? updated : row)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("dyn.errorGeneric"));
@@ -184,11 +185,10 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
 
   /** Удаление с выходной анимацией: сначала уезжает, потом исчезает. */
   const remove = async (code: DynamicCode) => {
-    if (!code.key) return;
     setConfirming(null);
     setBusy(code.slug);
     try {
-      await deleteDynamicCode(code.slug, code.key);
+      await deleteDynamicCode(code.slug);
       setLeaving((prev) => [...prev, code.slug]);
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       window.setTimeout(
@@ -211,9 +211,9 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
       return;
     }
     setStatsOpen(code.slug);
-    if (stats[code.slug] || !code.key) return;
+    if (stats[code.slug]) return;
     try {
-      const data = await dynamicStats(code.slug, code.key);
+      const data = await dynamicStats(code.slug);
       setStats((prev) => ({ ...prev, [code.slug]: data }));
     } catch {
       /* статистика не критична: карточка просто останется без графика */

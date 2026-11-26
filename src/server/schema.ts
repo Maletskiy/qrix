@@ -43,6 +43,8 @@ export const MAX_PAYLOAD_LENGTH = 4096;
 export type Code = {
   v: number;
   slug: string;
+  /** Владелец кода: без аккаунта динамических кодов больше нет. */
+  ownerId: string;
   /** Вид содержимого. У старых записей поля нет — считаем ссылкой. */
   kind?: CodeKind;
   /**
@@ -51,8 +53,6 @@ export type Code = {
    * Меняется владельцем когда угодно.
    */
   url: string;
-  /** SHA-256 ключа владельца: сам ключ сервер не хранит. */
-  keyHash: string;
   createdAt: number;
   updatedAt: number;
   /** Всего переходов. Счётчик увеличивается при каждом скане. */
@@ -73,6 +73,29 @@ export type DayStats = {
   devices: Record<string, number>;
 };
 
+/** Аккаунт владельца кодов. */
+export type User = {
+  v: number;
+  id: string;
+  email: string;
+  /** scrypt-хеш пароля; пусто у аккаунтов только с Google. */
+  passHash?: string;
+  /** Идентификатор Google-аккаунта, если вход был через него. */
+  googleId?: string;
+  name?: string;
+  plan: "free" | "pro";
+  createdAt: number;
+};
+
+/** Сессия: в базе лежит только хеш токена. */
+export type Session = {
+  userId: string;
+  createdAt: number;
+  expiresAt: number;
+};
+
+export const SESSION_DAYS = 30;
+
 export type CreateInput = {
   url: string;
   /** Вид содержимого; по умолчанию ссылка. */
@@ -89,6 +112,8 @@ export type UpdateInput = {
 export type PublicCode = {
   slug: string;
   kind: CodeKind;
+  /** Владелец; наружу не отдаём, нужен только внутри. */
+  owner?: boolean;
   url: string;
   createdAt: number;
   updatedAt: number;
