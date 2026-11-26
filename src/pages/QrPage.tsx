@@ -98,13 +98,17 @@ export default function QrPage({
             />
           ) : (
             <section className="dyn-banner">
+              {/* лаймовый градиент, который медленно скользит по периметру */}
+              <span className="dyn-banner__ring" aria-hidden="true">
+                <span className="dyn-banner__spin" />
+              </span>
               <div className="dyn-banner__body">
                 <h2 className="dyn-banner__title">{t("dyn.bannerTitle")}</h2>
                 <p className="dyn-banner__lead">{t("dyn.bannerLead")}</p>
               </div>
               <button
                 type="button"
-                className="btn dyn-banner__cta"
+                className="btn btn--primary dyn-banner__cta"
                 onClick={() => requireAuth(() => undefined, t("auth.reasonDynamic"))}
               >
                 {t("dyn.landingCta")}
