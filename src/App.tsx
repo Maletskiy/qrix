@@ -8,7 +8,8 @@ import { defaultConfig, configFromQuery } from "./lib/config";
 import type { QrConfig } from "./lib/config";
 import { isAnalyticsConfigured, track } from "./lib/analytics";
 import { LANGS, t } from "./lib/i18n";
-import { hrefOf, navigate, useRoute, type Route } from "./lib/router";
+import { hrefOf, navigate, replace, useRoute, type Route } from "./lib/router";
+import { dynamicEnabled } from "./lib/features";
 import { useSlidingThumb } from "./components/ui";
 import { useI18n } from "./lib/i18n/useI18n";
 
@@ -27,6 +28,8 @@ const TITLES: Record<Route, "app.tagline" | "dyn.title" | "bc.title"> = {
 export default function App() {
   const { lang, setLang } = useI18n();
   const route = useRoute();
+  // динамические QR в проде пока выключены: ни вкладки, ни блока, ни входа
+  const showDynamic = dynamicEnabled;
 
   // аккаунт: без него динамических кодов нет
   const [account, setAccount] = useState<Account | null>(null);
@@ -71,6 +74,11 @@ export default function App() {
     document.title = `Qrix — ${t(TITLES[route])}`;
   }, [lang, route]);
 
+  // закрытая страница не должна открываться по прямой ссылке
+  useEffect(() => {
+    if (!showDynamic && route === "dynamic") replace("qr");
+  }, [showDynamic, route]);
+
   // смена языка — единственное общее событие шапки
   const trackedLang = useRef(lang);
   useEffect(() => {
@@ -111,7 +119,7 @@ export default function App() {
               }}
             />
           )}
-          {TABS.map((tab) => (
+          {TABS.filter((tab) => showDynamic || tab.route !== "dynamic").map((tab) => (
             <a
               key={tab.route}
               href={hrefOf(tab.route)}
@@ -126,7 +134,7 @@ export default function App() {
 
         <div className="topbar__actions">
           {/* вход/аккаунт: слева от языков, чтобы не спорить с табами */}
-          {account ? (
+          {!showDynamic ? null : account ? (
             <span className="account">
               <span className="account__email" title={account.email}>
                 {account.email}
@@ -187,8 +195,9 @@ export default function App() {
           }}
           signedIn={Boolean(account)}
           requireAuth={requireAuth}
+          showDynamic={showDynamic}
         />
-      ) : route === "dynamic" ? (
+      ) : route === "dynamic" && showDynamic ? (
         <DynamicPage
           account={account}
           requireAuth={requireAuth}

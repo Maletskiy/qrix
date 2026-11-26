@@ -22,10 +22,19 @@ type Props = {
   signedIn: boolean;
   /** Открыть окно входа и выполнить действие после успеха. */
   requireAuth: (action: () => void, reason?: string) => void;
+  /** Показывать ли призыв «сделать динамическим». */
+  showDynamic: boolean;
 };
 
 /** Страница обычного QR: настройки слева, живое превью справа. */
-export default function QrPage({ config, onChange, onReset, signedIn, requireAuth }: Props) {
+export default function QrPage({
+  config,
+  onChange,
+  onReset,
+  signedIn,
+  requireAuth,
+  showDynamic,
+}: Props) {
   const { lang } = useI18n();
 
   const payload = useMemo(() => buildPayload(config), [config, lang]);
@@ -78,6 +87,7 @@ export default function QrPage({ config, onChange, onReset, signedIn, requireAut
         />
 
         {/* призыв к динамическому коду: под превью, как в референсе */}
+        {showDynamic ? (
         <section className="dyn-cta">
           <div className="dyn-cta__text">
             <strong>{t("qr.dynamicCtaHint")}</strong>
@@ -98,6 +108,7 @@ export default function QrPage({ config, onChange, onReset, signedIn, requireAut
             {creating ? t("dyn.creating") : t("qr.dynamicCta")}
           </button>
         </section>
+        ) : null}
       </aside>
     </main>
   );

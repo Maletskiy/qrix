@@ -39,6 +39,14 @@ export function navigate(route: Route): void {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
+/** Переход без новой записи в истории: для служебных редиректов. */
+export function replace(route: Route): void {
+  const path = pathOf(route);
+  if (window.location.pathname === path) return;
+  window.history.replaceState({ route }, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 /** Ссылка для <a>: работает и с модификаторами (новая вкладка, копирование). */
 export function hrefOf(route: Route): string {
   return pathOf(route);
