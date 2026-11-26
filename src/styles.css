@@ -422,9 +422,9 @@ textarea {
   }
 }
 
+/* «Сбросить» живёт на классе btn--tiny — как «Копировать» в превью */
 .section__reset {
-  padding: 0.35rem 0.7rem;
-  font-size: 0.76rem;
+  flex: none;
 }
 
 .section__title {

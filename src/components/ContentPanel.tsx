@@ -83,7 +83,7 @@ export default function ContentPanel({ config, onChange, onReset }: Props) {
       title={t("content.title")}
       aside={
         onReset ? (
-          <button type="button" className="btn btn--ghost section__reset" onClick={onReset}>
+          <button type="button" className="btn btn--ghost btn--tiny section__reset" onClick={onReset}>
             {t("app.reset")}
           </button>
         ) : undefined
