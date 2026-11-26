@@ -11,18 +11,16 @@
 
 import { useSyncExternalStore } from "react";
 
-export type Route = "qr" | "dynamic" | "barcode";
+export type Route = "qr" | "barcode";
 
 const PATHS: Record<Route, string> = {
   qr: "/",
-  dynamic: "/dynamic",
   barcode: "/barcode",
 };
 
 /** Определяет страницу по адресу. Неизвестный путь — генератор QR. */
 export function routeFromPath(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === PATHS.dynamic) return "dynamic";
   if (path === PATHS.barcode) return "barcode";
   return "qr";
 }

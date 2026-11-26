@@ -63,12 +63,11 @@ type Props = {
   payload: string;
   /** Вид содержимого: ссылка уходит редиректом, остальное показывает страницу. */
   kind: "link" | "text" | "contact" | "email" | "wifi" | "crypto";
-  /** Выбранный код — его показывает превью справа. */
-  onSelect: (code: DynamicCode) => void;
-  activeSlug?: string | null;
+  /** Меняется после создания кода снаружи: панель перечитывает список. */
+  refreshKey?: number;
 };
 
-export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Props) {
+export default function DynamicPanel({ payload, kind, refreshKey = 0 }: Props) {
   const { lang } = useI18n();
 
   const [codes, setCodes] = useState<DynamicCode[]>([]);
@@ -96,10 +95,7 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
     let alive = true;
     refreshDynamicCodes()
       .then((list) => {
-        if (!alive) return;
-        setCodes(list);
-        // только что вошедший человек сразу видит свой последний код в превью
-        if (list.length > 0) onSelect(list[0]);
+        if (alive) setCodes(list);
       })
       .catch(() => {
         /* нет бэкенда или база недоступна — панель просто пустая */
@@ -111,7 +107,7 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
       alive = false;
       if (copyTimer.current) window.clearTimeout(copyTimer.current);
     };
-  }, [onSelect]);
+  }, [refreshKey]);
 
   const left = Math.max(0, FREE_CODES - codes.length);
 
@@ -129,7 +125,6 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
       setCodes((prev) => [code, ...prev]);
       setDraftSlug("");
       setSlugOpen(false);
-      onSelect(code);
     } catch (err) {
       if (err instanceof ApiError && err.code === "limit_reached") track("dyn_limit", {});
       setError(err instanceof ApiError ? err.message : t("dyn.errorGeneric"));
@@ -301,7 +296,6 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
                 key={code.slug}
                 code={code}
                 lang={lang}
-                active={activeSlug === code.slug}
                 leaving={leaving.includes(code.slug)}
                 busy={busy === code.slug}
                 copied={copied === code.slug}
@@ -317,10 +311,6 @@ export default function DynamicPanel({ payload, kind, onSelect, activeSlug }: Pr
                 onConfirm={() => setConfirming(code.slug)}
                 onCancel={() => setConfirming(null)}
                 onRemove={() => remove(code)}
-                onUse={() => {
-                  track("dyn_use", {});
-                  onSelect(code);
-                }}
               />
             ))}
           </ul>
@@ -350,15 +340,12 @@ type CardProps = {
   onConfirm: () => void;
   onCancel: () => void;
   onRemove: () => void;
-  /** Показать этот код в превью справа. */
-  onUse: () => void;
-  active: boolean;
+
 };
 
 function DynamicCard({
   code,
   lang,
-  active,
   leaving,
   busy,
   copied,
@@ -374,7 +361,6 @@ function DynamicCard({
   onConfirm,
   onCancel,
   onRemove,
-  onUse,
 }: CardProps) {
   const svg = useMemo(() => thumb(code.shortUrl), [code.shortUrl]);
   const short = code.shortUrl.replace(/^https?:\/\//, "");
@@ -383,10 +369,7 @@ function DynamicCard({
   return (
     <li
       className={
-        "dyn-card" +
-        (leaving ? " is-leaving" : "") +
-        (code.paused ? " is-paused" : "") +
-        (active ? " is-previewed" : "")
+        "dyn-card" + (leaving ? " is-leaving" : "") + (code.paused ? " is-paused" : "")
       }
     >
       <div className="dyn-card__qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
@@ -395,7 +378,6 @@ function DynamicCard({
         <div className="dyn-card__head">
           <code className="dyn-card__short">{short}</code>
           <span className="dyn-card__scans">
-            {active ? <span className="dyn-card__previewed">{t("dyn.active")}</span> : null}
             {code.scans} {plural(code.scans, t("dyn.scansUnit"))}
           </span>
         </div>
@@ -441,9 +423,6 @@ function DynamicCard({
           <a className="btn btn--tiny" href={code.shortUrl} target="_blank" rel="noreferrer noopener">
             {t("dyn.open")}
           </a>
-          <button type="button" className="btn btn--tiny" onClick={onUse}>
-            {t("dyn.useInGenerator")}
-          </button>
           <button type="button" className="btn btn--tiny" onClick={onStats} aria-expanded={statsOpen}>
             {t("dyn.stats")}
           </button>

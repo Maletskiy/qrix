@@ -153,7 +153,7 @@ export default function Preview({ svg, scene, accent, payload, config, error }: 
           <span className="preview__action-label">{t("preview.groupDownload")}</span>
           <button
             type="button"
-            className="btn btn--primary"
+            className="btn btn--light"
             title={t("preview.downloadPng")}
             aria-label={t("preview.downloadPng")}
             onClick={handlePng}

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AuthGate from "./components/AuthGate";
 import { currentUser, logout, type Account } from "./lib/auth";
 import QrPage from "./pages/QrPage";
-import DynamicPage from "./pages/DynamicPage";
 import BarcodePage from "./pages/BarcodePage";
 import { defaultConfig, configFromQuery } from "./lib/config";
 import type { QrConfig } from "./lib/config";
@@ -13,22 +12,20 @@ import { dynamicEnabled } from "./lib/features";
 import { useSlidingThumb } from "./components/ui";
 import { useI18n } from "./lib/i18n/useI18n";
 
-const TABS: { route: Route; key: "nav.qr" | "nav.dynamic" | "nav.barcode" }[] = [
+const TABS: { route: Route; key: "nav.qr" | "nav.barcode" }[] = [
   { route: "qr", key: "nav.qr" },
-  { route: "dynamic", key: "nav.dynamic" },
   { route: "barcode", key: "nav.barcode" },
 ];
 
-const TITLES: Record<Route, "app.tagline" | "dyn.title" | "bc.title"> = {
+const TITLES: Record<Route, "app.tagline" | "bc.title"> = {
   qr: "app.tagline",
-  dynamic: "dyn.title",
   barcode: "bc.title",
 };
 
 export default function App() {
   const { lang, setLang } = useI18n();
   const route = useRoute();
-  // динамические QR в проде пока выключены: ни вкладки, ни блока, ни входа
+  // динамические QR в проде пока выключены: ни блока, ни входа
   const showDynamic = dynamicEnabled;
 
   // аккаунт: без него динамических кодов нет
@@ -74,10 +71,10 @@ export default function App() {
     document.title = `Qrix — ${t(TITLES[route])}`;
   }, [lang, route]);
 
-  // закрытая страница не должна открываться по прямой ссылке
+  // старый адрес /dynamic уводим на генератор: отдельной страницы больше нет
   useEffect(() => {
-    if (!showDynamic && route === "dynamic") replace("qr");
-  }, [showDynamic, route]);
+    if (window.location.pathname.replace(/\/+$/, "") === "/dynamic") replace("qr");
+  }, []);
 
   // смена языка — единственное общее событие шапки
   const trackedLang = useRef(lang);
@@ -119,7 +116,7 @@ export default function App() {
               }}
             />
           )}
-          {TABS.filter((tab) => showDynamic || tab.route !== "dynamic").map((tab) => (
+          {TABS.map((tab) => (
             <a
               key={tab.route}
               href={hrefOf(tab.route)}
@@ -145,7 +142,6 @@ export default function App() {
                 onClick={async () => {
                   await logout();
                   setAccount(null);
-                  if (route === "dynamic") navigate("qr");
                 }}
               >
                 {t("auth.logout")}
@@ -196,18 +192,7 @@ export default function App() {
           signedIn={Boolean(account)}
           requireAuth={requireAuth}
           showDynamic={showDynamic}
-        />
-      ) : route === "dynamic" && showDynamic ? (
-        <DynamicPage
           account={account}
-          requireAuth={requireAuth}
-          config={config}
-          onChange={onChange}
-          onReset={() => {
-            track("reset", {});
-            setConfig(defaultConfig);
-            window.history.replaceState(null, "", window.location.pathname);
-          }}
         />
       ) : (
         <BarcodePage />
@@ -231,13 +216,9 @@ export default function App() {
 
       <footer className="footer">
         <div className="footer__left">
-          {/* «данные не покидают браузер» — правда только для генератора QR
-              и штрихкодов; динамические коды по определению ходят на сервер */}
-          {route === "dynamic" ? (
-            <span>{t("app.footerDynamic")}</span>
-          ) : (
-            <span>{t("app.footerPrivacy")}</span>
-          )}
+          {/* генератор и штрихкоды считаются в браузере; динамические коды,
+              если включены, ходят через сервер — об этом их собственный блок */}
+          <span>{t("app.footerPrivacy")}</span>
           <span>{t("app.footerFormats")}</span>
           {/* раскрытие не прячется от DNT и GPC — только если счётчик выключен в конфиге */}
           {isAnalyticsConfigured() && <span>{t("app.footerAnalytics")}</span>}

@@ -251,7 +251,7 @@ export const en: Dict = {
   "nav.qr": "QR code",
   "nav.dynamic": "Dynamic QR",
   "nav.barcode": "Barcode",
-  "dyn.pageLead": "A short address instead of data inside the code: change the link after printing, scans are counted. Three codes free, no account.",
+  "dyn.pageLead": "A short address instead of data inside the code: change the link after printing, scans are counted. Three codes free.",
   "dyn.pageNote": "Wi-Fi and crypto stay static: the network join and the payment are done by the code itself, and a switchable address would be a risk.",
   "dyn.sourceLabel": "What goes in",
   "dyn.sourceEmpty": "Fill in the content above — that becomes the code.",
@@ -318,9 +318,11 @@ export const en: Dict = {
   "qr.dynamicCta": "Make it dynamic",
   "qr.dynamicCtaHint": "You can change the link after printing and see scans.",
   "qr.dynamicEmpty": "Fill in the content first",
+  "qr.dynamicStaticOnly": "Crypto, text and Wi-Fi are static QR only",
+  "qr.dynamicReady": "It will be created from the current content",
   "dyn.landingPoint1": "Change the link after printing",
   "dyn.landingPoint2": "Scans by day, country and device",
-  "dyn.landingPoint3": "Three codes free",
+  "dyn.landingPoint3": "Codes live in your account",
   "dyn.landingCta": "Create a free account",
 
 };
