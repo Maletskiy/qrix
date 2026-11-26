@@ -3240,3 +3240,87 @@ select.input {
     transition: none;
   }
 }
+
+/* ---------- баннер динамических кодов ---------- */
+
+.dyn-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.35rem 1.4rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* сетка модулей — тихая отсылка к коду */
+.dyn-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#0a0c05 1.5px, transparent 1.5px);
+  background-size: 13px 13px;
+  opacity: 0.12;
+  mask-image: linear-gradient(115deg, transparent 40%, #000 100%);
+  -webkit-mask-image: linear-gradient(115deg, transparent 40%, #000 100%);
+}
+
+.dyn-banner__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.dyn-banner__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--accent-ink);
+}
+
+.dyn-banner__lead {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: rgba(10, 12, 5, 0.72);
+}
+
+.dyn-banner__cta {
+  flex: none;
+  background: #0a0c05;
+  border-color: #0a0c05;
+  color: var(--accent);
+  padding-inline: 1.15rem;
+  white-space: nowrap;
+}
+
+.dyn-banner__cta:hover:not(:disabled) {
+  background: #171a10;
+  border-color: #171a10;
+}
+
+@media (max-width: 700px) {
+  .dyn-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .dyn-banner__cta {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dyn-banner__cta {
+    transition: none;
+  }
+}

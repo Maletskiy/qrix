@@ -325,5 +325,7 @@ export const es: Dict = {
   "dyn.landingPoint2": "Escaneos por día, país y dispositivo",
   "dyn.landingPoint3": "Los códigos viven en tu cuenta",
   "dyn.landingCta": "Crear un QR dinámico",
+  "dyn.bannerTitle": "Cambia el contenido tras imprimir",
+  "dyn.bannerLead": "Analítica de cada escaneo: cuántas veces, desde dónde y con qué dispositivo. Nuevo enlace en un clic.",
 
 };

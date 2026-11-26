@@ -327,6 +327,8 @@ export const ru = {
   "dyn.landingPoint2": "Сканы по дням, странам и устройствам",
   "dyn.landingPoint3": "Коды хранятся в аккаунте",
   "dyn.landingCta": "Создать динамический QR",
+  "dyn.bannerTitle": "Меняйте содержимое после печати",
+  "dyn.bannerLead": "Аналитика каждого скана: сколько раз, откуда и с какого устройства. Новый адрес — в один клик.",
 } as const;
 
 export type DictKey = keyof typeof ru;

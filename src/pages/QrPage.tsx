@@ -97,17 +97,14 @@ export default function QrPage({
               refreshKey={refreshKey}
             />
           ) : (
-            <section className="section dyn-invite">
-              <h2 className="section__title">{t("dyn.title")}</h2>
-              <p className="page__lead dyn-invite__lead">{t("dyn.pageLead")}</p>
-              <ul className="landing-points">
-                <li>{t("dyn.landingPoint1")}</li>
-                <li>{t("dyn.landingPoint2")}</li>
-                <li>{t("dyn.landingPoint3")}</li>
-              </ul>
+            <section className="dyn-banner">
+              <div className="dyn-banner__body">
+                <h2 className="dyn-banner__title">{t("dyn.bannerTitle")}</h2>
+                <p className="dyn-banner__lead">{t("dyn.bannerLead")}</p>
+              </div>
               <button
                 type="button"
-                className="btn btn--primary landing-cta"
+                className="btn dyn-banner__cta"
                 onClick={() => requireAuth(() => undefined, t("auth.reasonDynamic"))}
               >
                 {t("dyn.landingCta")}
