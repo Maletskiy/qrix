@@ -14,10 +14,12 @@
     "build:covers": "esbuild scripts/build-covers.ts --bundle --platform=node --format=esm --outfile=scripts/build-covers.mjs --external:@resvg/resvg-js --external:wawoff2 --external:opentype.js --external:pngjs --log-level=error && node scripts/build-covers.mjs",
     "dev:api": "esbuild scripts/dev-api.ts --bundle --platform=node --format=esm --outfile=scripts/dev-api.mjs --log-level=error && node scripts/dev-api.mjs",
     "check:dynamic": "esbuild scripts/check-dynamic.ts --bundle --platform=node --format=esm --outfile=scripts/check-dynamic.mjs --log-level=error && node scripts/check-dynamic.mjs",
-    "build:api": "esbuild scripts/api-entry.ts --bundle --platform=node --format=esm --target=node20 --outfile=api/_lib.js --log-level=error"
+    "build:api": "esbuild scripts/api-entry.ts --bundle --platform=node --format=esm --target=node20 --outfile=api/_lib.js --log-level=error",
+    "check:barcode": "esbuild scripts/check-barcode.ts --bundle --platform=node --format=esm --outfile=scripts/check-barcode.mjs --log-level=error && node scripts/check-barcode.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",
+    "jsbarcode": "^3.12.3",
     "motion": "^14.3.0",
     "qrcode-generator": "^1.4.4",
     "react": "^18.3.1",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
+    "@types/jsbarcode": "^3.11.4",
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

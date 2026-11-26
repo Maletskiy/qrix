@@ -1,114 +1,51 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ContentPanel from "./components/ContentPanel";
-import StylePanel from "./components/StylePanel";
-import LogoPanel from "./components/LogoPanel";
-import DynamicPanel from "./components/DynamicPanel";
-import Preview from "./components/Preview";
+import { useCallback, useEffect, useRef, useState } from "react";
+import QrPage from "./pages/QrPage";
+import DynamicPage from "./pages/DynamicPage";
+import BarcodePage from "./pages/BarcodePage";
 import { defaultConfig, configFromQuery } from "./lib/config";
 import type { QrConfig } from "./lib/config";
-import { encodeMatrix } from "./lib/qr";
-import { buildScene, ensureCaptionGlyphs, renderSvg } from "./lib/render";
-import { BRAND_ACCENT, accentFromLogo } from "./lib/accent";
-import { isAnalyticsConfigured, payloadBucket, track, trackOnce } from "./lib/analytics";
-import { buildPayload } from "./lib/payload";
+import { isAnalyticsConfigured, track } from "./lib/analytics";
 import { LANGS, t } from "./lib/i18n";
+import { hrefOf, navigate, useRoute, type Route } from "./lib/router";
 import { useSlidingThumb } from "./components/ui";
 import { useI18n } from "./lib/i18n/useI18n";
 
+const TABS: { route: Route; key: "nav.qr" | "nav.dynamic" | "nav.barcode" }[] = [
+  { route: "qr", key: "nav.qr" },
+  { route: "dynamic", key: "nav.dynamic" },
+  { route: "barcode", key: "nav.barcode" },
+];
+
+const TITLES: Record<Route, "app.tagline" | "dyn.title" | "bc.title"> = {
+  qr: "app.tagline",
+  dynamic: "dyn.title",
+  barcode: "bc.title",
+};
+
 export default function App() {
   const { lang, setLang } = useI18n();
+  const route = useRoute();
 
   const [config, setConfig] = useState<QrConfig>(() => ({
     ...defaultConfig,
     ...configFromQuery(window.location.search),
   }));
 
-  // контуры глифов грузим в фоне: подпись должна быть вектором к моменту экспорта
-  const [glyphsReady, setGlyphsReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    ensureCaptionGlyphs().then(() => {
-      if (alive) setGlyphsReady(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  // акцент — цвет логотипа: нужен и превью, и экспорту (плашка под лого)
-  const [accent, setAccent] = useState(BRAND_ACCENT);
-  useEffect(() => {
-    let alive = true;
-    accentFromLogo(config.style.logo).then((value) => {
-      if (alive) setAccent(value);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [config.style.logo]);
-
-  // подложка переключателя языков — та же анимация, что у табов
-  const langRef = useRef<HTMLDivElement | null>(null);
-  const langThumb = useSlidingThumb(langRef, ".lang__item.is-active", [lang]);
-
   const onChange = useCallback((patch: Partial<QrConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // пересобираем содержимое при смене языка: примечания и подсказки локализуются
-  const payload = useMemo(() => buildPayload(config), [config, lang]);
+  // подложки переключателей: язык и разделы
+  const langRef = useRef<HTMLDivElement | null>(null);
+  const langThumb = useSlidingThumb(langRef, ".lang__item.is-active", [lang]);
+  const navRef = useRef<HTMLElement | null>(null);
+  const navThumb = useSlidingThumb(navRef, ".nav__item.is-active", [route]);
 
-  const encoded = useMemo(
-    () => (payload.value.trim() ? encodeMatrix(payload.value, config.style.ecc) : null),
-    [payload.value, config.style.ecc]
-  );
-
-  const renderOptions = useMemo(() => {
-    if (!encoded || !encoded.ok) return null;
-    return {
-      matrix: encoded.matrix,
-      size: config.style.size,
-      margin: config.style.margin,
-      dotStyle: config.style.dotStyle,
-      eyeFrame: config.style.eyeFrame,
-      eyeBall: config.style.eyeBall,
-      fillMode: config.style.fillMode,
-      gradientKind: config.style.gradientKind,
-      color1: config.style.color1,
-      color2: config.style.color2,
-      bgColor: config.style.bgColor,
-      bgTransparent: config.style.bgTransparent,
-      logo: config.style.logo,
-      logoPlateColor: accent,
-      logoRatio: config.style.logoRatio,
-      logoPadding: config.style.logoPadding,
-      logoRadius: config.style.logoRadius,
-      // пока пользователь не ввёл свой текст, подпись следует за языком
-      caption: {
-        ...config.style.caption,
-        text: config.style.caption.text.trim() || t("style.captionPlaceholder"),
-      },
-      shapeScale: config.style.shapeScale,
-      dotRadius: config.style.dotRadius,
-    };
-    // glyphsReady в зависимостях: когда контуры подписи догрузились, нужен пересчёт
-  }, [encoded, config.style, lang, glyphsReady, accent]);
-
-  // SVG — для экспорта, сцена — для живого canvas-превью
-  const svg = useMemo(() => (renderOptions ? renderSvg(renderOptions) : ""), [renderOptions]);
-  const scene = useMemo(() => (renderOptions ? buildScene(renderOptions) : null), [renderOptions]);
-
-  const error = encoded && !encoded.ok ? encoded.error : null;
-
-  // Аналитика: факт открытия, первое готовое изображение и смена языка.
-  // Содержимое кода сюда не попадает — только тип, размер по корзинам и ecc.
   useEffect(() => {
-    trackOnce("app_open", "app_open", {
-      lang,
-      deep_link: window.location.search.length > 0,
-    });
-  }, []);
+    document.title = `Qrix — ${t(TITLES[route])}`;
+  }, [lang, route]);
 
+  // смена языка — единственное общее событие шапки
   const trackedLang = useRef(lang);
   useEffect(() => {
     if (trackedLang.current === lang) return;
@@ -116,21 +53,17 @@ export default function App() {
     track("lang_switch", { lang });
   }, [lang]);
 
-  useEffect(() => {
-    if (!encoded?.ok || !payload.value.trim()) return;
-    trackOnce("qr_ready", "qr_ready", {
-      size: payloadBucket(payload.value.length),
-      ecc: config.style.ecc,
-    });
-  }, [encoded, payload.value, config.style.ecc]);
-
-  useEffect(() => {
-    document.title = `Qrix — ${t("app.tagline")}`;
-  }, [lang]);
+  /** Переход по табу: обычный клик — без перезагрузки, остальное — как ссылка. */
+  const go = (next: Route) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    navigate(next);
+  };
 
   return (
-    <>
-      <div className="app">
+    <div className="app">
       <header className="topbar">
         <div className="topbar__brand">
           <img className="topbar__mark" src="/qrix-logo.svg" alt="" aria-hidden="true" />
@@ -139,6 +72,32 @@ export default function App() {
             <p>{t("app.slogan")}</p>
           </div>
         </div>
+
+        <nav className="nav" aria-label="Qrix" ref={navRef}>
+          {navThumb && (
+            <span
+              className="nav__thumb"
+              aria-hidden="true"
+              style={{
+                transform: `translate(${navThumb.left}px, ${navThumb.top}px)`,
+                width: navThumb.width,
+                height: navThumb.height,
+              }}
+            />
+          )}
+          {TABS.map((tab) => (
+            <a
+              key={tab.route}
+              href={hrefOf(tab.route)}
+              className={"nav__item" + (route === tab.route ? " is-active" : "")}
+              aria-current={route === tab.route ? "page" : undefined}
+              onClick={go(tab.route)}
+            >
+              {t(tab.key)}
+            </a>
+          ))}
+        </nav>
+
         <div className="topbar__actions">
           <div className="lang" role="group" aria-label="Language" ref={langRef}>
             {langThumb && (
@@ -164,37 +123,46 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => {
-              track("reset", {});
-              setConfig(defaultConfig);
-              window.history.replaceState(null, "", window.location.pathname);
-            }}
-          >
-            {t("app.reset")}
-          </button>
+
+          {/* «Сбросить» имеет смысл только в генераторе QR */}
+          {route === "qr" ? (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => {
+                track("reset", {});
+                setConfig(defaultConfig);
+                window.history.replaceState(null, "", window.location.pathname);
+              }}
+            >
+              {t("app.reset")}
+            </button>
+          ) : null}
         </div>
       </header>
 
-      <main className="layout">
-        <div className="layout__controls">
-          <ContentPanel config={config} onChange={onChange} />
-          <LogoPanel config={config} onChange={onChange} />
-          <DynamicPanel
-            onUseLink={(url) => onChange({ type: "link", link: url })}
-          />
-          <StylePanel config={config} onChange={onChange} />
-        </div>
-        <aside className="layout__preview">
-          <Preview svg={svg} scene={scene} accent={accent} payload={payload} config={config} error={error} />
-        </aside>
-      </main>
+      {route === "qr" ? (
+        <QrPage config={config} onChange={onChange} />
+      ) : route === "dynamic" ? (
+        <DynamicPage
+          onUseLink={(url) => {
+            onChange({ type: "link", link: url });
+            navigate("qr");
+          }}
+        />
+      ) : (
+        <BarcodePage />
+      )}
 
       <footer className="footer">
         <div className="footer__left">
-          <span>{t("app.footerPrivacy")}</span>
+          {/* «данные не покидают браузер» — правда только для генератора QR
+              и штрихкодов; динамические коды по определению ходят на сервер */}
+          {route === "dynamic" ? (
+            <span>{t("app.footerDynamic")}</span>
+          ) : (
+            <span>{t("app.footerPrivacy")}</span>
+          )}
           <span>{t("app.footerFormats")}</span>
           {/* раскрытие не прячется от DNT и GPC — только если счётчик выключен в конфиге */}
           {isAnalyticsConfigured() && <span>{t("app.footerAnalytics")}</span>}
@@ -219,7 +187,6 @@ export default function App() {
           </span>
         </div>
       </footer>
-      </div>
-    </>
+    </div>
   );
 }

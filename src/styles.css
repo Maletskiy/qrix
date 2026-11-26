@@ -2665,3 +2665,258 @@ select.input {
     transition: none;
   }
 }
+
+/* ---------- разделы приложения ---------- */
+
+.nav {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--control-h);
+  padding: 3px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+}
+
+/* подложка активного раздела переезжает между табами */
+.nav__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 0.45rem;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 0;
+  will-change: width, transform;
+  transition:
+    transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav__item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0.85rem;
+  border-radius: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav__item:hover {
+  color: var(--ink);
+}
+
+.nav__item.is-active {
+  color: var(--accent-ink);
+}
+
+/* на широком экране разделы стоят по центру шапки */
+@media (min-width: 1101px) {
+  .nav {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 1100px) {
+  .nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.page {
+  display: block;
+  padding-bottom: 1rem;
+}
+
+.page--narrow {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 0 1rem;
+}
+
+.page__head {
+  margin-bottom: 1.25rem;
+}
+
+.page__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.page__lead {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.page__note {
+  margin: 1.1rem 0 0;
+  max-width: 62ch;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+/* ---------- страница штрихкодов ---------- */
+
+.bc-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.bc-format {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    background 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bc-format:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.bc-format.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.bc-options {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.bc-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.bc-color {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bc-color__picker {
+  width: 3rem;
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.bc-color__hex {
+  max-width: 8rem;
+}
+
+.bc-stage {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  overflow: hidden;
+  /* белая подложка по размеру кода, а не на всю колонку */
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.bc-stage.is-empty {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px dashed var(--line-strong);
+}
+
+.bc-stage__code {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.bc-stage__code svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.bc-stage__empty {
+  font-size: 0.85rem;
+  color: var(--dim);
+  text-align: center;
+  padding: 0 1rem;
+}
+
+.bc-error {
+  margin: 0.7rem 0 0;
+  font-size: 0.8rem;
+  color: var(--bad);
+}
+
+.preview__hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--dim);
+}
+
+@media (max-width: 700px) {
+  .nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav__item {
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .bc-stage {
+    min-height: 9rem;
+    padding: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__thumb,
+  .bc-format {
+    transition: none;
+  }
+}

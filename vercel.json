@@ -28,6 +28,14 @@
     {
       "source": "/d/:slug",
       "destination": "/api/d/:slug"
+    },
+    {
+      "source": "/dynamic",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/barcode",
+      "destination": "/index.html"
     }
   ]
 }

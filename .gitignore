@@ -16,3 +16,4 @@ scripts/*.mjs
 
 # креды Upstash на время настройки
 upstash-key.md
+vercel-token.md
