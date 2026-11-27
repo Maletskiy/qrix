@@ -3243,9 +3243,9 @@ select.input {
 
 /* ---------- баннер динамических кодов ---------- */
 
-/* Тёмная плашка с бегущим по периметру лаймовым градиентом.
-   Кольцо — псевдослой с маской: видно только рамку в 1.5px, поэтому
-   вращается не сама плашка, а градиент внутри маски. */
+/* Тёмная плашка, по контуру которой бежит отрезок с градиентом.
+   Отрезок едет по motion path (components/BannerRing), поэтому он всегда
+   лежит вдоль рамки и поворачивается на углах. */
 .dyn-banner {
   position: relative;
   display: flex;
@@ -3253,8 +3253,6 @@ select.input {
   justify-content: space-between;
   gap: 1.5rem;
   padding: 1.35rem 1.4rem;
-  /* постоянный тихий контур: бегущий градиент виден поверх него */
-  border: 1px solid rgba(209, 254, 23, 0.2);
   border-radius: var(--radius);
   background:
     radial-gradient(120% 160% at 0% 0%, rgba(209, 254, 23, 0.07), transparent 55%),
@@ -3267,57 +3265,18 @@ select.input {
 .dyn-banner__ring {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  padding: 2px;
   pointer-events: none;
-  overflow: hidden;
-  /* маска оставляет только рамку: содержимое вырезается */
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  border-radius: inherit;
 }
 
-.dyn-banner__spin {
-  position: absolute;
-  inset: -140%;
-  display: block;
-  background: conic-gradient(
-    from 0deg,
-    rgba(209, 254, 23, 0) 0deg,
-    var(--accent) 54deg,
-    #ffffff 104deg,
-    var(--accent) 154deg,
-    rgba(209, 254, 23, 0) 220deg,
-    rgba(209, 254, 23, 0) 360deg
-  );
-  animation: dyn-banner-spin 7s linear infinite;
-  will-change: transform;
-}
-
-@keyframes dyn-banner-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-/* запасной вариант для браузеров без mask-composite: ровная лаймовая рамка */
-@supports not (mask-composite: exclude) {
-  .dyn-banner {
-    border-color: rgba(209, 254, 23, 0.55);
-  }
-
-  .dyn-banner__ring {
-    display: none;
-  }
+/* бегущий отрезок: тонкая линия с лёгким свечением */
+.dyn-banner__comet {
+  filter: drop-shadow(0 0 3px rgba(209, 254, 23, 0.45));
 }
 
 .dyn-banner__body {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -3340,6 +3299,8 @@ select.input {
 }
 
 .dyn-banner__cta {
+  position: relative;
+  z-index: 1;
   flex: none;
   white-space: nowrap;
   padding-inline: 1.15rem;
@@ -3357,10 +3318,4 @@ select.input {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dyn-banner__spin {
-    animation: none;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, var(--accent), #ffffff, var(--accent), transparent);
-  }
-}
+

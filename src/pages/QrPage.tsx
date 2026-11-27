@@ -12,6 +12,7 @@ import { payloadBucket, track, trackOnce } from "../lib/analytics";
 import { ApiError, createDynamicCode } from "../lib/dynamic";
 import { useI18n } from "../lib/i18n/useI18n";
 import { t } from "../lib/i18n";
+import BannerRing from "../components/BannerRing";
 
 /** Виды содержимого, для которых динамический код не имеет смысла. */
 const STATIC_ONLY = new Set(["crypto", "text", "wifi"]);
@@ -98,10 +99,8 @@ export default function QrPage({
             />
           ) : (
             <section className="dyn-banner">
-              {/* лаймовый градиент, который медленно скользит по периметру */}
-              <span className="dyn-banner__ring" aria-hidden="true">
-                <span className="dyn-banner__spin" />
-              </span>
+              {/* лаймовый отрезок, который медленно обходит плашку по контуру */}
+              <BannerRing />
               <div className="dyn-banner__body">
                 <h2 className="dyn-banner__title">{t("dyn.bannerTitle")}</h2>
                 <p className="dyn-banner__lead">{t("dyn.bannerLead")}</p>
