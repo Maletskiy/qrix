@@ -7,7 +7,7 @@
  * генераторе, и он декодируется (проверяется в scripts/check-pages.ts).
  */
 import { COVER_KINDS } from "./types";
-import type { CoverKind, Lang, LandingBundle, LandingPage } from "./types";
+import type { CoverKind, Lang, LandingBundle } from "./types";
 
 export type RenderArgs = {
   index: number;
@@ -199,38 +199,15 @@ function footer(chrome: LandingBundle["chrome"]): string {
 }
 
 /** Две группы статей: QR-коды и штрихкоды. Пустая группа не выводится. */
-function groups(
-  site: string,
-  lang: Lang,
-  bundles: Record<Lang, LandingBundle>,
-  chrome: LandingBundle["chrome"]
-): string {
-  const pages = bundles[lang].pages;
-
-  const render = (title: string, filter: (page: LandingPage) => boolean): string => {
-    const items = pages
-      .map((page, index) => ({ page, index }))
-      .filter(({ page }) => filter(page))
-      .map(({ index }) => guideCard(site, lang, bundles, index))
-      .join("\n");
-
-    if (!items) return "";
-    return `      <section class="guides__group">
-        <h2 class="guides__group-title">${esc(title)}</h2>
-        <ul class="guides__list">
-${items}
-        </ul>
-      </section>`;
-  };
-
-  const isQr = (page: LandingPage) => (page.group ?? "qr") === "qr";
-
-  return [
-    render(chrome.groupQr, isQr),
-    render(chrome.groupBarcode, (page) => page.group === "barcode"),
-  ]
-    .filter(Boolean)
+/** Один список статей: без деления на разделы, тег стоит на каждой карточке. */
+function guidesMixed(site: string, lang: Lang, bundles: Record<Lang, LandingBundle>): string {
+  const items = bundles[lang].pages
+    .map((_, index) => guideCard(site, lang, bundles, index))
     .join("\n");
+
+  return `      <ul class="guides__list">
+${items}
+      </ul>`;
 }
 
 function guideCards(
@@ -254,11 +231,17 @@ function guideCard(
   index: number
 ): string {
   const page = bundles[lang].pages[index];
+  const chrome = bundles[lang].chrome;
+  // тег вместо отдельного раздела: QR или штрихкод
+  const tag = page.group === "barcode" ? chrome.groupBarcode : chrome.groupQr;
+
   return `          <li><a href="${pageUrl(site, bundles, lang, index)}"><span class="guides__frame"><img src="${coverThumb(
     kindOf(index)
-  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><strong><span>${esc(
-    page.title
-  )}</span></strong><span class="guides__note">${esc(short(page.lede, 160))}</span></a></li>`;
+  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><span class="guides__tag">${esc(
+    tag
+  )}</span><strong><span>${esc(page.title)}</span></strong><span class="guides__note">${esc(
+    short(page.lede, 160)
+  )}</span></a></li>`;
 }
 
 /** Одна страница-гайд. */
@@ -478,7 +461,7 @@ export function renderHub(args: {
         <a class="btn" href="/">${esc(chrome.openApp)}</a>
       </section>
 
-${groups(site, lang, bundles, chrome)}
+${guidesMixed(site, lang, bundles)}
     </main>
 
     ${footer(chrome)}
