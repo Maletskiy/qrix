@@ -371,9 +371,9 @@ const pages: LandingPage[] = [
       {
         heading: "Cómo elegir",
         paragraphs: [
-          "Elige estático si el contenido no va a cambiar: dirección del sitio, Wi-Fi para invitados, contacto en una tarjeta, número en un envase, instrucciones. Es más barato, más fiable e independiente del servidor de otros.",
+          "Elige estático si el contenido no va a cambiar: dirección del sitio, Wi-Fi para invitados, contacto en una tarjeta, número en un envase, instrucciones. Es más barato, más fiable e independiente de servidores ajenos.",
           "Elige dinámico si el contenido puede cambiar, necesitas estadísticas o varios códigos comparten un destino: menú de café, campaña en un folleto, promo en un envase, un enlace en una publicación que quieras redirigir después.",
-          "También hay término medio: imprimir un código estático que apunte a tu propia página de redirección. Así controlas tú la vida del enlace, mientras viva tu dominio.",
+          "También hay un término medio: imprimir un código estático que apunte a tu propia página de redirección. Así controlas tú la vida del enlace, mientras viva tu dominio.",
         ],
       },
     ],
@@ -762,7 +762,7 @@ const pages: LandingPage[] = [
       {
         heading: "Por qué protesta la caja",
         paragraphs: [
-          "Tres causas frecuentes: dígito de control erróneo, número que no está en la base de la tienda, o código ya usado por otro producto. La primera se ve al instante: el lector informa de un error de formato.",
+          "Tres causas frecuentes: dígito de control erróneo, número que no está en la base de la tienda, código ya usado por otro producto. La primera se ve al instante: el lector informa de un error de formato.",
           "La segunda es organizativa: el código es correcto, pero el producto falta en el catálogo. La tercera pasa con generación manual, cuando un fabricante inventa números y acaba con duplicados.",
           "Por eso el comercio toma un GTIN de GS1: así el número es único en el mundo y no hay que acordarlo con cada tienda.",
         ],
@@ -771,7 +771,7 @@ const pages: LandingPage[] = [
         heading: "Código propio sin GS1",
         paragraphs: [
           "El seguimiento interno no exige registro. Los prefijos 02 y 20–29 están reservados para uso interno: esos códigos no llegan al comercio, pero funcionan perfectamente en almacén e inventario.",
-          "Si el producto se queda en la empresa, sirve cualquier número: solo hay que calcular el control y evitar repeticiones. Qrix calcula el dígito de control solo.",
+          "Si el producto se queda en la empresa, sirve cualquier número: solo hay que calcular el control y evitar repeticiones. Qrix calcula el dígito de control por ti.",
         ],
       },
     ],

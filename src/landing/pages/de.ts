@@ -421,7 +421,7 @@ const pages: LandingPage[] = [
       {
         heading: "Handel und Unternehmen",
         paragraphs: [
-          "Menü, Bezahlung, Bewertungen und Kundenbindung sind das Grundset für Cafés und Salons. Der Code auf dem Tisch ersetzt den Stapel laminierter Karten, der Code an der Kasse öffnet die Bewertungsseite, der Code im Schaufenster führt zur Produktseite mit Größen und Bestand.",
+          "Menü, Bezahlung, Bewertungen und Kundenbindung sind die Grundausstattung für Cafés und Salons. Der Code auf dem Tisch ersetzt den Stapel laminierter Karten, der Code an der Kasse öffnet die Bewertungsseite, der Code im Schaufenster führt zur Produktseite mit Größen und Bestand.",
           "Promo auf der Verpackung: Jemand fotografiert den Code auf der Schachtel und landet beim Angebot. Genau hier zählt der Unterschied zwischen statisch und dynamisch — ein statischer Code erfährt nie, dass die Aktion vorbei ist.",
           "Veranstaltungen: Teilnehmerbadge, Programm der Konferenz, Link zum Veranstalter, ein QR auf der Folie statt einer langen Adresse, die niemand abtippt.",
         ],
@@ -483,21 +483,21 @@ const pages: LandingPage[] = [
         heading: "Warum es so viele Formate gibt",
         paragraphs: [
           "Ein linearer Code speichert Daten in der Breite seiner Striche: je mehr Zeichen, desto länger der Code. Jedes Format hat also sein Alphabet und seine Aufgabe: eine dreizehnstellige Artikelnummer ist etwas anderes als eine Seriennummer mit Buchstaben und Bindestrichen.",
-          "Formate unterscheiden sich in drei Punkten: Zeichensatz (nur Ziffern oder ganzes ASCII), Fehlererkennung (Pflicht-Prüfziffer oder nicht) und Dichte. Je dichter der Code, desto feiner die Striche und desto höher die Anforderungen an den Druck.",
+          "Formate unterscheiden sich in drei Punkten: Zeichensatz (nur Ziffern oder ganzes ASCII), Fehlererkennung (Pflichtprüfziffer oder nicht) und Dichte. Je dichter der Code, desto feiner die Striche und desto höher die Anforderungen an den Druck.",
         ],
       },
       {
         heading: "Handelscodes: EAN-13, EAN-8, UPC-A",
         paragraphs: [
-          "EAN-13 ist der Handelsstandard fast überall außer in USA und Kanada, wo UPC-A gilt. Die dreizehn Ziffern teilen sich in eine Länder- oder Registrierungskennung, eine Herstellernummer und eine Artikelnummer; die letzte Ziffer ist eine Prüfziffer aus den ersten zwölf.",
+          "EAN-13 ist der Handelsstandard fast überall außer in den USA und Kanada, wo UPC-A gilt. Die dreizehn Ziffern teilen sich in eine Länder- oder Registrierungskennung, eine Herstellernummer und eine Artikelnummer; die letzte Ziffer ist eine Prüfziffer aus den ersten zwölf.",
           "EAN-8 gibt es, wo die Verpackung keinen Platz lässt: kleine Schachteln, Sticks, Kosmetik. UPC-A ist dieselbe Idee mit zwölf Ziffern für den US-Markt; moderne Scanner lesen beides, eine US-Kasse erwartet aber UPC.",
-          "Wichtig: Der Barcode enthält keinen Preis. Er kodiert nur eine Kennung, den Preis holt die Kasse aus ihrer Datenbank. Einen Preis „im Barcode ändern“ geht nicht — und ist auch nicht nötig.",
+          "Wichtig: Der Barcode enthält keinen Preis. Er kodiert nur eine Kennung, den Preis holt die Kasse aus ihrer Datenbank. Einen Preis im Barcode zu ändern geht nicht — und ist auch nicht nötig.",
         ],
       },
       {
         heading: "Lager und Logistik: Code 128, Code 39, ITF-14",
         paragraphs: [
-          "Code 128 ist der kompakteste der gängigen Formate: Er kodiert das ganze ASCII inklusive Kleinbuchstaben und Steuerzeichen und ist damit die Wahl für Seriennummern, Adressen und interne Artikelnummern. Pflicht-Prüfsumme, variable Länge.",
+          "Code 128 ist der kompakteste der gängigen Formate: Er kodiert das ganze ASCII inklusive Kleinbuchstaben und Steuerzeichen und ist damit die Wahl für Seriennummern, Adressen und interne Artikelnummern. Pflichtprüfsumme, variable Länge.",
           "Code 39 ist alt und sehr tolerant gegenüber der Druckqualität: nur Großbuchstaben, Ziffern und wenige Zeichen, dafür lesbar auch von einem billigen Drucker und leicht mit dem Auge prüfbar. Man sieht ihn oft auf Inventaretiketten.",
           "ITF-14 ist der Kartoncode: vierzehn Ziffern, breite Striche, gebaut für das Lesen aus der Distanz und in schmutziger Umgebung. An der Kasse taucht er nie auf — er lebt auf Verpackungs- und Lagerebene.",
         ],
@@ -679,7 +679,7 @@ const pages: LandingPage[] = [
       {
         heading: "Die Distanzregel",
         paragraphs: [
-          "Arbeitsregel: ein Zentimeter Codeseite auf zehn Zentimeter Leseabstand. Ein 3-cm-Code liest aus 30 cm, ein 10-cm-Code aus einem Meter, ein 30-cm-Plakat aus drei Metern.",
+          "Arbeitsregel: ein Zentimeter Codeseite auf zehn Zentimeter Leseabstand. Ein 3-cm-Code lässt sich aus 30 cm lesen, ein 10-cm-Code aus einem Meter, ein 30-cm-Plakat aus drei Metern.",
           "Für Visitenkarte oder Produktaufkleber liegt die Untergrenze bei 2 cm, komfortabel sind 3 cm. Unter zwei Zentimetern liest ein Telefon vielleicht noch, aber nur bei gutem Licht und ohne Reflex — auf mattem Papier ist das Lotterie.",
         ],
       },
@@ -702,7 +702,7 @@ const pages: LandingPage[] = [
       {
         heading: "Prüfen vor der Auflage",
         paragraphs: [
-          "Nicht am Bildschirm testen: einen Probedruck auf demselben Papier und mit demselben Verfahren machen. Ein Bildschirm ist heller und schärfer als jeder Druck, was dort liest, kann auf Papier schon scheitern.",
+          "Nicht am Bildschirm testen: einen Probedruck auf demselben Papier und mit demselben Verfahren machen. Ein Bildschirm ist heller und schärfer als jeder Druck, was dort gelesen wird, kann auf Papier schon scheitern.",
           "Aus der echten Distanz und auf mehreren Telefonen prüfen: Ein Leser schafft es besser, ein anderer schlechter. Liest der Code nicht auf Anhieb, die Größe erhöhen, nicht die Dateiauflösung.",
         ],
       },
@@ -748,7 +748,7 @@ const pages: LandingPage[] = [
         paragraphs: [
           "EAN-13 ist eine GTIN aus dreizehn Ziffern. Die ersten zwei oder drei kennzeichnen Land oder Region der Registrierung, dann folgt die von GS1 vergebene Unternehmensnummer, danach die Artikelnummer im Unternehmen, und die letzte Ziffer ist die Prüfziffer.",
           "Das Präfix sagt nicht, wo das Produkt hergestellt wurde: Es zeigt, wo die Nummer registriert ist. Schokolade aus einem Land kann das Präfix eines anderen tragen, wenn die Marke den Code dort registriert hat.",
-          "Die Artikelnummer ist im Unternehmen eindeutig. Eine GTIN bedeutet ein Produkt mit einem Gewicht und einer Packung: Ändert sich Volumen oder Sorte, braucht es einen neuen Code.",
+          "Die Artikelnummer ist im Unternehmen eindeutig. Eine GTIN steht für ein Produkt mit einem Gewicht und einer Packung: Ändert sich Volumen oder Sorte, braucht es einen neuen Code.",
         ],
       },
       {
@@ -762,7 +762,7 @@ const pages: LandingPage[] = [
       {
         heading: "Warum die Kasse meckert",
         paragraphs: [
-          "Drei häufige Gründe: falsche Prüfziffer, die Nummer fehlt in der Datenbank des Ladens, oder der Code ist schon von einem anderen Produkt belegt. Das erste sieht man sofort — der Scanner meldet einen Formatfehler.",
+          "Drei häufige Gründe: falsche Prüfziffer, fehlende Nummer in der Datenbank des Ladens oder ein Code, der schon von einem anderen Produkt belegt ist. Das erste sieht man sofort — der Scanner meldet einen Formatfehler.",
           "Das zweite ist organisatorisch: Der Code stimmt, aber das Produkt fehlt im Katalog. Das dritte passiert bei manueller Erzeugung, wenn ein Hersteller Nummern erfindet und Doppel bekommt.",
           "Deshalb nimmt der Handel eine GTIN von GS1: Dann ist die Nummer weltweit eindeutig und muss nicht mit jedem Laden einzeln abgestimmt werden.",
         ],
@@ -771,7 +771,7 @@ const pages: LandingPage[] = [
         heading: "Eigener Code ohne GS1",
         paragraphs: [
           "Interne Verfolgung braucht keine Registrierung. Die Präfixe 02 und 20–29 sind für interne Zwecke reserviert: Solche Codes gehen nicht in den Handel, funktionieren aber im Lager und bei der Inventur einwandfrei.",
-          "Bleibt das Produkt im Unternehmen, gehen beliebige Nummern — nur die Prüfziffer muss stimmen und die Codes dürfen sich nicht wiederholen. Qrix berechnet die Prüfziffer automatisch.",
+          "Bleibt das Produkt im Unternehmen, sind beliebige Nummern möglich — nur die Prüfziffer muss stimmen und die Codes dürfen sich nicht wiederholen. Qrix berechnet die Prüfziffer automatisch.",
         ],
       },
     ],
