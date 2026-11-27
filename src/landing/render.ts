@@ -119,6 +119,7 @@ function head(args: {
   <meta name="yandex-verification" content="6ff8b0fa8605e8c5">
 ${alternates(urls)}
   <link rel="icon" type="image/svg+xml" href="/qrix-logo.svg">
+  <link rel="stylesheet" href="/ds.css">
   <link rel="stylesheet" href="/landing.css">
   <link rel="preload" href="/fonts/googlesans-latin.woff2" as="font" type="font/woff2" crossorigin>
 
@@ -463,15 +464,15 @@ export function renderHub(args: {
         <a class="btn" href="/">${esc(chrome.openApp)}</a>
       </section>
 
-      <div class="hub-filter" role="group" aria-label="${esc(chrome.hubTitle)}">
-        <span class="hub-filter__thumb" aria-hidden="true"></span>
-        <button type="button" class="hub-filter__item is-active" data-filter="all" aria-pressed="true">${esc(
+      <div class="segmented hub-filter" role="group" aria-label="${esc(chrome.hubTitle)}">
+        <span class="segmented__thumb" aria-hidden="true"></span>
+        <button type="button" class="segmented__item is-active" data-filter="all" aria-pressed="true">${esc(
           chrome.filterAll
         )}</button>
-        <button type="button" class="hub-filter__item" data-filter="qr" aria-pressed="false">${esc(
+        <button type="button" class="segmented__item" data-filter="qr" aria-pressed="false">${esc(
           chrome.groupQr
         )}</button>
-        <button type="button" class="hub-filter__item" data-filter="barcode" aria-pressed="false">${esc(
+        <button type="button" class="segmented__item" data-filter="barcode" aria-pressed="false">${esc(
           chrome.groupBarcode
         )}</button>
       </div>

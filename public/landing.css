@@ -69,6 +69,9 @@
 }
 
 html {
+  /* тот же корневой кегль, что в приложении: общие rem-компоненты
+     (переключатели, кнопки) считаются по одной шкале */
+  font-size: 120%;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
@@ -249,7 +252,7 @@ code {
    пунктами и переезжает. Ширина пункта фиксированная, поэтому подложку
    можно сдвигать одной переменной --active без замера в JS. */
 .langs {
-  --item-w: 2.65rem;
+  --item-w: 42.4px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -258,7 +261,7 @@ code {
   padding: 3px;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: 10px;
 }
 
 .langs__thumb {
@@ -267,7 +270,7 @@ code {
   left: 3px;
   width: var(--item-w);
   height: calc(100% - 6px);
-  border-radius: 0.45rem;
+  border-radius: 7.2px;
   background: var(--accent);
   pointer-events: none;
   transform: translateX(calc(var(--active, 0) * (var(--item-w) + 2px)));
@@ -282,9 +285,9 @@ code {
   justify-content: center;
   width: var(--item-w);
   height: 100%;
-  border-radius: 0.4375rem;
+  border-radius: 7px;
   color: var(--dim);
-  font-size: 0.68rem;
+  font-size: 10.88px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -638,13 +641,13 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 0.8rem 2rem;
+  padding: 12.8px 32px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-ink);
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 15.2px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -787,55 +790,10 @@ code {
 
 /* ---------- фильтр статей ---------- */
 
-/* тот же переключатель, что в блоке «Содержимое» на главной:
-   на всю ширину, равные доли, белая подложка под активным */
+/* компонент берётся из ds.css целиком: .segmented, .segmented__item,
+   .segmented__thumb. Здесь только отступ от шапки списка. */
 .hub-filter {
-  position: relative;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 3px;
-  width: 100%;
   margin-top: 28px;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.hub-filter__thumb {
-  position: absolute;
-  top: 3px;
-  left: 0;
-  bottom: 3px;
-  width: 0;
-  border-radius: 9px;
-  background: #ffffff;
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.hub-filter__item {
-  position: relative;
-  z-index: 1;
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: #b6bbb1;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: color 0.24s ease;
-  white-space: nowrap;
-}
-
-.hub-filter__item:hover {
-  color: #ffffff;
-}
-
-.hub-filter__item.is-active {
-  color: #0b0d0f;
 }
 
 /* карточки при фильтрации не исчезают рывком */
@@ -854,7 +812,6 @@ code {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hub-filter__thumb,
   .guides__list > li {
     transition: none;
   }

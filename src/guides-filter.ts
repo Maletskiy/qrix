@@ -10,19 +10,29 @@
 type Filter = "all" | "qr" | "barcode";
 
 const root = document.querySelector<HTMLElement>(".hub-filter");
-const thumb = root?.querySelector<HTMLElement>(".hub-filter__thumb");
-const buttons = root ? [...root.querySelectorAll<HTMLButtonElement>(".hub-filter__item")] : [];
+const thumb = root?.querySelector<HTMLElement>(".segmented__thumb");
+const buttons = root ? [...root.querySelectorAll<HTMLButtonElement>(".segmented__item")] : [];
 const cards = [...document.querySelectorAll<HTMLElement>(".guides__list > li")];
 
 const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/** Подложка встаёт под активную кнопку: позиция и ширина считаются по ней. */
+/**
+ * Подложка встаёт ровно под активную кнопку.
+ *
+ * Считаем так же, как компонент в приложении: от рамки контейнера, с учётом
+ * его собственных отступов, и задаём смещение по обеим осям, чтобы стили
+ * компонента оставались общими.
+ */
 function moveThumb(button: HTMLButtonElement): void {
   if (!thumb || !root) return;
-  const buttonBox = button.getBoundingClientRect();
   const rootBox = root.getBoundingClientRect();
+  const buttonBox = button.getBoundingClientRect();
+
   thumb.style.width = `${buttonBox.width}px`;
-  thumb.style.transform = `translateX(${buttonBox.left - rootBox.left}px)`;
+  thumb.style.height = `${buttonBox.height}px`;
+  thumb.style.transform = `translate(${buttonBox.left - rootBox.left - root.clientLeft}px, ${
+    buttonBox.top - rootBox.top - root.clientTop
+  }px)`;
 }
 
 function groupOf(card: HTMLElement): Filter {
