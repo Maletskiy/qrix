@@ -796,6 +796,134 @@ const pages: LandingPage[] = [
     cta: "Barcode erstellen",
     ctaHref: "/barcode",
   },
+  {
+    slug: "datamatrix-i-markirovka",
+    group: "barcode",
+    title: "DataMatrix und Kennzeichnung: der Unterschied zum QR",
+    description:
+      "Was DataMatrix ist, warum die Rückverfolgbarkeit ihn nutzt, worin er sich vom QR-Code unterscheidet und warum manchmal zwei Codes auf einer Packung stehen.",
+    h1: "DataMatrix und Kennzeichnung: der Unterschied zum QR",
+    lede: "Auf einer Medikamentenschachtel oder Zigarettenpackung steht oft kein QR, sondern ein kleines Quadrat aus Punkten. Das ist DataMatrix, das Format für die Kennzeichnung.",
+    demo: {
+      value: "0104601234567893215QRIX",
+      kind: "qr",
+      label: "Dieselbe Kennzeichnungszeichenkette, aber als QR, damit ein Telefon sie liest",
+    },
+    sections: [
+      {
+        heading: "Was DataMatrix ist",
+        paragraphs: [
+          "DataMatrix ist ein zweidimensionaler Code wie QR, aber mit anderer Geometrie: Er hat durchgehende Winkelkanten, an denen der Scanner die Orientierung findet, und die Daten liegen in einem dichten Punktraster.",
+          "Bei gleicher Datenmenge ist DataMatrix kompakter als QR, deshalb wird er für kleine Verpackungen gewählt: Ampullen, Zigarettenpackungen, Schmucketiketten. Auf einem Zentimeter Quadrat passt eine Seriennummer.",
+        ],
+      },
+      {
+        heading: "Warum die Kennzeichnung ihn nutzt",
+        paragraphs: [
+          "Die Kennzeichnung verfolgt ein Produkt vom Werk bis zur Kasse. Der Code trägt nicht nur die Artikelnummer, sondern die Seriennummer der konkreten Packung, deshalb unterscheiden sich zwei gleiche Packungen.",
+          "Das dient gegen Fälschungen und für die Buchhaltung: An der Kasse wird der Code entwertet, und dieselbe Packung lässt sich nicht zweimal verkaufen. Darum DataMatrix mit eindeutiger Seriennummer.",
+        ],
+      },
+      {
+        heading: "Worin er sich vom QR unterscheidet",
+        paragraphs: [
+          "QR lesen alle Telefone, DataMatrix nicht. Die iPhone-Kamera erkennt ihn nicht immer, Kennzeichnungsscanner lesen dagegen beide Formate.",
+          "QR kodiert meist einen Link oder Text, DataMatrix in der Kennzeichnung eine strenge Struktur: Artikelkennung, Seriennummer, Prüfcode. Das ist kein freier Text, sondern Felder fester Länge.",
+          "Ein weiterer Unterschied sind Größe und Dichte: DataMatrix lässt sich sehr klein drucken, QR mit denselben Daten bräuchte mehr Platz.",
+        ],
+      },
+      {
+        heading: "Warum zwei Codes auf einer Packung",
+        paragraphs: [
+          "Oft stehen ein DataMatrix der Kennzeichnung und ein QR zur Markenseite nebeneinander. Der erste ist für Staat und Kasse, der zweite für den Kunden, der mehr wissen will.",
+          "Das sind verschiedene Aufgaben und lassen sich nicht in einem Code vereinen: Die Kennzeichnung verlangt eine unveränderliche Seriennummer, ein Website-Link darf sich ändern. Also drucken Hersteller beides.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Ist DataMatrix dasselbe wie QR?",
+        a: "Nein. Es ist ein anderes zweidimensionales Format mit anderer Geometrie und Datenstruktur. Scanner lesen meist beide, Telefone nur QR.",
+      },
+      {
+        q: "Kann ich DataMatrix für die eigene Verfolgung nutzen?",
+        a: "Ja, aber es braucht einen Scanner, der ihn liest: Eine gewöhnliche Telefonkamera schafft es nicht immer. Für interne Aufgaben ist QR oder Code 128 einfacher.",
+      },
+      {
+        q: "Was ist ein Kennzeichnungscode?",
+        a: "Eine Zeichenkette mit Artikelkennung, Seriennummer und Prüfcode. Sie wird auf die Packung gedruckt und beim Verkauf entwertet, damit das Produkt nicht zweimal verkauft wird.",
+      },
+      {
+        q: "Warum QR und DataMatrix auf einer Packung?",
+        a: "Zwei Aufgaben: DataMatrix dient der Rückverfolgbarkeit und der Kasse, QR dem Kunden, der Markenseite oder Beipackzettel lesen will.",
+      },
+    ],
+    cta: "QR-Code erstellen",
+    ctaHref: "/",
+  },
+  {
+    slug: "chto-skaner-uznaet",
+    title: "Was ein Scan über die Person hinter dem QR verrät",
+    description:
+      "Was beim Scannen eines statischen oder dynamischen Codes sichtbar ist: welche Daten anfallen, wozu ein IP-Hash dient, ob Cookies gesetzt werden und ob man Menschen erkennt.",
+    h1: "Was ein Scan über die Person hinter dem QR verrät",
+    lede: "Ein Scan ist eine Anfrage, keine Überwachung. Ein dynamischer Code weiß aber mehr als ein statischer, und es zählt, was genau in der Statistik landet.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "Ein dynamischer Code: Der Server sieht einen Besuch, keine Person",
+    },
+    sections: [
+      {
+        heading: "Ein statischer Code überträgt nichts",
+        paragraphs: [
+          "Bis die Person den Link öffnet, passiert nichts: Ein QR ist ein Bild, kein Leuchtfeuer. Das Telefon wertet es lokal aus, und vor dem Öffnen der Adresse erfährt niemand etwas.",
+          "Auch nach dem Besuch sieht der Server eine gewöhnliche Anfrage: Seitenadresse, Browsertyp, ungefähre Region per IP. Das ist wie eine manuell getippte Adresse — der QR fügt nichts hinzu.",
+        ],
+      },
+      {
+        heading: "Ein dynamischer Code weiß vom Besuch",
+        paragraphs: [
+          "Ein dynamischer Code zeigt auf die Domain des Dienstes, und die Weiterleitung läuft über einen Server. Der Dienst kennt also Zeit, Land aus einem Header und Gerätetyp. Alles fließt in Statistik: wie viele Scans, woher, per Telefon oder Rechner.",
+          "Für eindeutige Scans braucht es eine Kennung. Zwei Wege: ein Cookie setzen — oder IP und Tag hashen. Qrix nimmt den zweiten: keine Cookies, und der Hash ändert sich täglich, sodass der gestrige Besuch nicht mit dem heutigen verknüpft werden kann.",
+        ],
+      },
+      {
+        heading: "Was sich nicht erfahren lässt",
+        paragraphs: [
+          "Der Code kennt keinen Namen, keine Telefonnummer, keinen genauen Ort. Er bekommt keinen Zugriff auf Kontakte und liest das Telefon nicht — dafür braucht es Berechtigungen, die beim Scannen niemand erteilt.",
+          "Das Land kommt aus der IP und kann falsch sein: Ein VPN zeigt ein anderes Land, ein Mobilfunknetz die Stadt seines Knotens. „Woher gescannt“ ist ein Hinweis, kein Fakt.",
+          "Und das Wichtigste: Der Code selbst ist kein Tracker. Verfolgung entsteht erst, wenn ein Dienst bewusst mehr sammelt als nötig.",
+        ],
+      },
+      {
+        heading: "Wie man einen Dienst wählt",
+        paragraphs: [
+          "Fragen Sie, was gespeichert wird: rohe IPs oder Hash, Cookies ja oder nein, Weitergabe an Partner, Speicherdauer. Ein guter Dienst beantwortet das in der Dokumentation, nicht nach einer Mail an den Support.",
+          "Ist die Statistik unnötig, ist ein statischer Code immer privater: Er verlässt das Bild nicht. Wird sie gebraucht, bleibt das Minimum — Tag, Land, Gerät.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Kann ein QR-Code eine Person verfolgen?",
+        a: "Der Code enthält nichts über die Person. Ein dynamischer Code zeigt einen anonymen Besuch, aber keine Identität, keine Nummer und keinen genauen Ort.",
+      },
+      {
+        q: "Speichert Qrix IP-Adressen?",
+        a: "Nein. Eindeutige Scans werden mit einem Hash aus Adresse, Salt und Tag gezählt — die IP selbst wird nicht gespeichert und ist nicht rekonstruierbar.",
+      },
+      {
+        q: "Wozu Cookies beim Scannen?",
+        a: "Meist um mehrere Besuche einer Person zu verbinden. Qrix setzt keine: Für einen Scan-Zähler genügt ein Tages-Hash.",
+      },
+      {
+        q: "Was sieht der Besitzer des Codes?",
+        a: "Scan-Zahlen pro Tag, Länder und Gerätetypen. Keine personenbezogenen Daten: Eine bestimmte Person lässt sich daraus nicht herausfiltern.",
+      },
+    ],
+    cta: "Code erstellen",
+    ctaHref: "/",
+  },
 ];
 
 export const de: LandingBundle = { chrome, pages };

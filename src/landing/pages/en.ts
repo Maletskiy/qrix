@@ -796,6 +796,134 @@ const pages: LandingPage[] = [
     cta: "Create a barcode",
     ctaHref: "/barcode",
   },
+  {
+    slug: "datamatrix-i-markirovka",
+    group: "barcode",
+    title: "DataMatrix and product marking: how it differs from QR",
+    description:
+      "What DataMatrix is, why product traceability uses it, how it differs from a QR code and why two codes sometimes sit side by side on a pack.",
+    h1: "DataMatrix and product marking: how it differs from QR",
+    lede: "A medicine box or a cigarette pack often carries not a QR code but a small square of dots. That is DataMatrix, the format chosen for product marking.",
+    demo: {
+      value: "0104601234567893215QRIX",
+      kind: "qr",
+      label: "The same marking string, but in QR so an ordinary phone can read it",
+    },
+    sections: [
+      {
+        heading: "What DataMatrix is",
+        paragraphs: [
+          "DataMatrix is a two-dimensional code like QR, but with different geometry: it has solid L-shaped sides the scanner uses to find orientation, and the data sits in a dense grid of dots.",
+          "For the same amount of data DataMatrix is more compact than QR, which is why it is chosen for small packaging: ampoules, cigarette packs, jewellery tags. A one-centimetre square can hold a serial number.",
+        ],
+      },
+      {
+        heading: "Why marking uses it",
+        paragraphs: [
+          "Marking traces a product from factory to till. The code carries not only the item number but the serial number of that specific pack, so two identical packs differ.",
+          "That is what makes it useful against counterfeits and for accounting: at the till the code is retired, and the same pack cannot be sold twice. That is why marking uses DataMatrix with a unique serial.",
+        ],
+      },
+      {
+        heading: "How it differs from QR",
+        paragraphs: [
+          "Any phone reads QR; not every phone reads DataMatrix. The iPhone camera does not always recognise it, while dedicated marking scanners read both formats.",
+          "QR usually encodes a link or text, while DataMatrix in marking holds a strict structure: item identifier, serial number, verification code. It is not free text but fields with fixed lengths.",
+          "Another difference is size and density: DataMatrix can be printed very small, while QR with the same data would need more space.",
+        ],
+      },
+      {
+        heading: "Why a pack carries two codes",
+        paragraphs: [
+          "Often a marking DataMatrix and a QR linking to the brand site sit side by side. The first is for the state and the till, the second for the customer who wants to know more.",
+          "These are different jobs and cannot be merged into one code: marking requires an immutable serial, while a website link may change. So manufacturers print both.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Is DataMatrix the same as QR?",
+        a: "No. It is another two-dimensional format with different geometry and data structure. Scanners usually read both, phones only QR.",
+      },
+      {
+        q: "Can I use DataMatrix for my own tracking?",
+        a: "Yes, but you need a scanner that reads it: an ordinary phone camera does not always cope. For internal tasks QR or Code 128 is simpler.",
+      },
+      {
+        q: "What is a marking code?",
+        a: "A string with the item identifier, a serial number and a verification code. It is applied to the pack and retired on sale, so the item cannot be sold twice.",
+      },
+      {
+        q: "Why both QR and DataMatrix on one pack?",
+        a: "Different jobs: DataMatrix serves traceability and the till, QR serves the customer who wants the brand page or the leaflet.",
+      },
+    ],
+    cta: "Create a QR code",
+    ctaHref: "/",
+  },
+  {
+    slug: "chto-skaner-uznaet",
+    title: "What a scan reveals about the person behind the QR code",
+    description:
+      "What is visible when someone scans a static or a dynamic code: which data is collected, why an IP hash is used, whether cookies are set and whether a person can be identified.",
+    h1: "What a scan reveals about the person behind the QR code",
+    lede: "A scan is a request, not surveillance. But a dynamic code does know more than a static one, and it matters what exactly lands in the statistics.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "A dynamic code: the server sees a visit, not a person",
+    },
+    sections: [
+      {
+        heading: "A static code transmits nothing",
+        paragraphs: [
+          "Until the person opens the link, nothing happens: a QR is a picture, not a beacon. The phone parses it locally, and before the address is opened nobody learns anything.",
+          "Even after the visit the server sees an ordinary request: the page address, the browser type, an approximate region by IP. That is the same as typing the address by hand — the QR adds nothing.",
+        ],
+      },
+      {
+        heading: "A dynamic code knows a visit happened",
+        paragraphs: [
+          "A dynamic code points to the service domain, and the redirect passes through a server. So the service knows the time, the country from a header and the device type. All of it aggregates into statistics: how many scans, from where, on a phone or a computer.",
+          "Counting unique scans needs an identifier. There are two ways: set a cookie — or hash the IP with the day. Qrix takes the second: no cookies, and the hash changes daily, so yesterday's visit cannot be linked to today's.",
+        ],
+      },
+      {
+        heading: "What cannot be learned",
+        paragraphs: [
+          "The code knows no name, no phone number, no exact location. It gets no access to contacts and cannot read the phone — that requires permissions nobody grants by scanning.",
+          "The country comes from IP and can be wrong: a VPN shows another country, a mobile carrier shows the city of its node. So \"where it was scanned\" is a hint, not a fact.",
+          "And the main point: the code itself is not a tracker. Tracking appears only when a service deliberately collects more than it needs.",
+        ],
+      },
+      {
+        heading: "How to choose a service",
+        paragraphs: [
+          "Ask what is stored: raw IPs or a hash, whether cookies are set, whether data goes to partners, how long records live. A good service answers this in its documentation, not after an email to support.",
+          "If you do not need statistics, a static code is always more private: it never leaves the picture. If you do, keep the set minimal — day, country, device.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Can a QR code track a person?",
+        a: "The code itself holds nothing about a person. A dynamic code reveals an anonymous visit, but not an identity, a phone number or an exact place.",
+      },
+      {
+        q: "Does Qrix store IP addresses?",
+        a: "No. Unique scans are counted with a hash of address, salt and day — the IP itself is not stored and cannot be restored.",
+      },
+      {
+        q: "Why would scanning use cookies?",
+        a: "Usually to stitch several visits by one person together. Qrix sets none: a daily hash is enough for a scan counter.",
+      },
+      {
+        q: "What does the code owner see in the statistics?",
+        a: "Scan counts by day, countries and device types. No personal data: a specific person cannot be singled out from these numbers.",
+      },
+    ],
+    cta: "Create a code",
+    ctaHref: "/",
+  },
 ];
 
 export const en: LandingBundle = { chrome, pages };

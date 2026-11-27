@@ -28,6 +28,8 @@ const COVERS: { kind: string; word: string }[] = [
   { kind: "vcard", word: "vCard" },
   { kind: "size", word: "Size" },
   { kind: "gtin", word: "GTIN" },
+  { kind: "mark", word: "Mark" },
+  { kind: "privacy", word: "Privacy" },
 ];
 
 async function main(): Promise<void> {

@@ -796,6 +796,134 @@ const pages: LandingPage[] = [
     cta: "Crear un código de barras",
     ctaHref: "/barcode",
   },
+  {
+    slug: "datamatrix-i-markirovka",
+    group: "barcode",
+    title: "DataMatrix y marcado: en qué se diferencia del QR",
+    description:
+      "Qué es DataMatrix, por qué lo usa la trazabilidad, en qué se diferencia de un código QR y por qué a veces hay dos códigos en un mismo envase.",
+    h1: "DataMatrix y marcado: en qué se diferencia del QR",
+    lede: "En una caja de medicamento o un paquete de tabaco suele haber no un QR sino un pequeño cuadrado de puntos. Es DataMatrix, el formato elegido para el marcado.",
+    demo: {
+      value: "0104601234567893215QRIX",
+      kind: "qr",
+      label: "La misma cadena de marcado, pero en QR para que la lea un móvil normal",
+    },
+    sections: [
+      {
+        heading: "Qué es DataMatrix",
+        paragraphs: [
+          "DataMatrix es un código bidimensional como el QR, pero con otra geometría: tiene lados sólidos en escuadra que el lector usa para orientarse, y los datos van en una rejilla densa de puntos.",
+          "Con los mismos datos, DataMatrix es más compacto que el QR, por eso se elige para envases pequeños: ampollas, paquetes de tabaco, etiquetas de joyería. En un cuadrado de un centímetro cabe un número de serie.",
+        ],
+      },
+      {
+        heading: "Por qué lo usa el marcado",
+        paragraphs: [
+          "El marcado traza el producto de la fábrica a la caja. El código lleva no solo el número de artículo sino el número de serie de ese envase concreto, así que dos envases iguales se diferencian.",
+          "Eso sirve contra las falsificaciones y para la contabilidad: al vender, el código se anula y el mismo envase no se puede vender dos veces. De ahí DataMatrix con número de serie único.",
+        ],
+      },
+      {
+        heading: "En qué se diferencia del QR",
+        paragraphs: [
+          "Cualquier móvil lee QR; no todos leen DataMatrix. La cámara del iPhone no siempre lo reconoce, mientras que los lectores de marcado leen ambos formatos.",
+          "El QR suele codificar un enlace o texto; el DataMatrix del marcado lleva una estructura estricta: identificador de artículo, número de serie y código de verificación. No es texto libre sino campos con longitudes fijas.",
+          "Otra diferencia es el tamaño y la densidad: DataMatrix se imprime muy pequeño, mientras que un QR con los mismos datos necesitaría más espacio.",
+        ],
+      },
+      {
+        heading: "Por qué dos códigos en un envase",
+        paragraphs: [
+          "A menudo conviven un DataMatrix de marcado y un QR al sitio de la marca. El primero es para el Estado y la caja; el segundo, para el cliente que quiere saber más.",
+          "Son trabajos distintos y no se pueden fusionar: el marcado exige un número de serie inmutable, y un enlace puede cambiar. Por eso los fabricantes imprimen los dos.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿DataMatrix es lo mismo que QR?",
+        a: "No. Es otro formato bidimensional, con otra geometría y otra estructura de datos. Los lectores suelen leer ambos; los móviles, solo QR.",
+      },
+      {
+        q: "¿Puedo usar DataMatrix para mi propio seguimiento?",
+        a: "Sí, pero necesitas un lector que lo lea: la cámara de un móvil no siempre puede. Para tareas internas es más simple QR o Code 128.",
+      },
+      {
+        q: "¿Qué es un código de marcado?",
+        a: "Una cadena con identificador de artículo, número de serie y código de verificación. Se pone en el envase y se anula al vender, así no se vende dos veces.",
+      },
+      {
+        q: "¿Por qué QR y DataMatrix en el mismo envase?",
+        a: "Son tareas distintas: DataMatrix sirve a la trazabilidad y a la caja; el QR, al cliente que quiere la página de la marca o el prospecto.",
+      },
+    ],
+    cta: "Crear un código QR",
+    ctaHref: "/",
+  },
+  {
+    slug: "chto-skaner-uznaet",
+    title: "Qué revela un escaneo sobre la persona tras el QR",
+    description:
+      "Qué se ve al escanear un código estático o dinámico: qué datos se recogen, para qué sirve un hash de IP, si se ponen cookies y si se puede identificar a alguien.",
+    h1: "Qué revela un escaneo sobre la persona tras el QR",
+    lede: "Un escaneo es una petición, no una vigilancia. Pero un código dinámico sabe más que uno estático, y conviene saber qué acaba en las estadísticas.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "Un código dinámico: el servidor ve una visita, no una persona",
+    },
+    sections: [
+      {
+        heading: "Un código estático no transmite nada",
+        paragraphs: [
+          "Hasta que la persona abre el enlace no pasa nada: un QR es una imagen, no una baliza. El móvil lo analiza en local y, antes de abrir la dirección, nadie sabe nada.",
+          "Incluso tras la visita el servidor ve una petición normal: la dirección de la página, el tipo de navegador, una región aproximada por IP. Es igual que escribir la dirección a mano: el QR no añade nada.",
+        ],
+      },
+      {
+        heading: "Un código dinámico sabe que hubo visita",
+        paragraphs: [
+          "Un código dinámico apunta al dominio del servicio y la redirección pasa por un servidor. Así el servicio conoce la hora, el país por una cabecera y el tipo de dispositivo. Todo se agrega en estadísticas: cuántos escaneos, desde dónde, en móvil u ordenador.",
+          "Contar escaneos únicos requiere un identificador. Hay dos vías: poner una cookie o aplicar un hash a la IP con el día. Qrix elige la segunda: sin cookies y con el hash cambiando a diario, así la visita de ayer no se une a la de hoy.",
+        ],
+      },
+      {
+        heading: "Qué no se puede saber",
+        paragraphs: [
+          "El código no conoce nombre, teléfono ni ubicación exacta. No accede a los contactos ni lee el móvil: eso exige permisos que nadie concede al escanear.",
+          "El país sale de la IP y puede fallar: una VPN muestra otro país y un operador móvil la ciudad de su nodo. «Desde dónde se escaneó» es una pista, no un hecho.",
+          "Y lo principal: el código no es un rastreador por sí mismo. El seguimiento aparece solo si un servicio recoge a propósito más de lo necesario.",
+        ],
+      },
+      {
+        heading: "Cómo elegir un servicio",
+        paragraphs: [
+          "Pregunta qué se guarda: IPs crudas o un hash, si se ponen cookies, si hay cesión a terceros y cuánto viven los registros. Un buen servicio lo responde en su documentación, no tras escribir a soporte.",
+          "Si no necesitas estadísticas, un código estático siempre es más privado: no sale de la imagen. Si las necesitas, quédate con lo mínimo: día, país, dispositivo.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Puede un QR rastrear a una persona?",
+        a: "El código no contiene nada sobre la persona. Un código dinámico revela una visita anónima, pero no identidad, teléfono ni lugar exacto.",
+      },
+      {
+        q: "¿Qrix guarda direcciones IP?",
+        a: "No. Los escaneos únicos se cuentan con un hash de dirección, sal y día: la IP no se almacena ni se puede reconstruir.",
+      },
+      {
+        q: "¿Para qué se usan cookies al escanear?",
+        a: "Normalmente para unir varias visitas de una misma persona. Qrix no pone ninguna: un hash diario basta para un contador.",
+      },
+      {
+        q: "¿Qué ve el dueño del código?",
+        a: "Escaneos por día, países y tipos de dispositivo. Sin datos personales: no se puede aislar a una persona concreta.",
+      },
+    ],
+    cta: "Crear un código",
+    ctaHref: "/",
+  },
 ];
 
 export const es: LandingBundle = { chrome, pages };
