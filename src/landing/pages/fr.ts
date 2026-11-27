@@ -49,7 +49,7 @@ const pages: LandingPage[] = [
         heading: "Où l'afficher",
         paragraphs: [
           "Sur le comptoir de l'accueil, sur une table de café, dans une salle de réunion, sur le Wi-Fi invité d'un appartement, dans l'espace d'attente d'un salon. Le plus pratique est de le placer près d'une prise ou bien en vue à l'entrée, là où le visiteur a déjà son téléphone en main.",
-          "Pour l'imprimé, prenez le SVG : il ne bave pas à l'agrandissement et s'imprime à n'importe quelle taille. Pour un écran ou une messagerie, un PNG suffit. Le côté minimal du code tourne autour de 2 centimètres en impression, sinon l'appareil photo ne distingue plus les modules.",
+          "Pour l'imprimé, prenez le SVG : il ne perd pas en netteté à l'agrandissement et s'imprime à n'importe quelle taille. Pour un écran ou une messagerie, un PNG suffit. Le côté minimal du code tourne autour de 2 centimètres en impression, sinon l'appareil photo ne distingue plus les modules.",
         ],
       },
       {
@@ -318,7 +318,7 @@ const pages: LandingPage[] = [
       },
       {
         q: "Pourquoi l'appelle-t-on Quick Response ?",
-        a: "Littéralement « réponse rapide » : le code devait remplacer le code-barres, plus lent à lire et moins capacitaire.",
+        a: "Littéralement « réponse rapide » : le code devait remplacer le code-barres, plus lent à lire et de moindre capacité.",
       },
       {
         q: "Le QR code est-il un standard ouvert ?",
@@ -392,7 +392,7 @@ const pages: LandingPage[] = [
       },
       {
         q: "Pourquoi le Wi-Fi et la crypto ne peuvent-ils pas être dynamiques ?",
-        a: "Le téléphone attend les données dans le code : une chaîne WIFI: avec le mot de passe ou un URI de paiement. Un lien vers une page ne connecte pas au réseau et ne remplit pas l'adresse d'un portefeuille.",
+        a: "Le téléphone attend les données dans le code : une chaîne WIFI: avec le mot de passe ou une URI de paiement. Un lien vers une page ne connecte pas au réseau et ne remplit pas l'adresse d'un portefeuille.",
       },
     ],
     cta: "Créer un QR code",
@@ -588,7 +588,7 @@ const pages: LandingPage[] = [
       },
       {
         q: "Pourquoi mon téléphone ne lit-il pas le code ?",
-        a: "Souvent des reflets, une taille trop petite et l'absence de marges. Augmentez la hauteur des barres, supprimez le brillant et laissez une marge blanche d'au moins dix fois la barre la plus fine.",
+        a: "Souvent des reflets, une taille trop petite et l'absence de marges. Augmentez la hauteur des barres, supprimez le brillant et laissez une marge blanche d'au moins dix fois la largeur de la barre la plus fine.",
       },
       {
         q: "Peut-on imprimer sur une imprimante ordinaire ?",
@@ -615,14 +615,14 @@ const pages: LandingPage[] = [
         paragraphs: [
           "vCard est un format de carte de visite en texte, vieux de plus de vingt ans. Il prévoit des champs pour le nom, la société, la fonction, les téléphones, l'e-mail, l'adresse et une note. Téléphones et messageries le comprennent sans application.",
           "Le code stocke ces lignes entièrement : la carte fonctionne hors ligne et ne dépend d'aucun site. On vise avec la caméra, la fiche de contact apparaît, on l'enregistre d'un geste.",
-          "Contrepartie : il y a plus de données que dans un lien, donc le code est plus dense. Sur une petite étiquette il peut ne pas se lire — une vCard se imprime plus grand qu'un code ordinaire.",
+          "Contrepartie : il y a plus de données que dans un lien, donc le code est plus dense. Sur une petite étiquette il peut ne pas se lire — une vCard s'imprime plus grand qu'un code ordinaire.",
         ],
       },
       {
         heading: "Le jeu minimal de champs",
         paragraphs: [
-          "Minimum viable : nom (FN), société (ORG) et un moyen de contact — téléphone (TEL) ou e-mail (EMAIL). Cela suffit pour que le contact s'enregistre et reste reconnaissable.",
-          "Le reste est optionnel : fonction (TITLE), site (URL), adresse (ADR), note (NOTE). Plus de champs, code plus long : dix lignes de réussites sont mieux sur le papier.",
+          "Minimum utile : nom (FN), société (ORG) et un moyen de contact — téléphone (TEL) ou e-mail (EMAIL). Cela suffit pour que le contact s'enregistre et reste reconnaissable.",
+          "Le reste est optionnel : fonction (TITLE), site (URL), adresse (ADR), note (NOTE). Plus de champs, code plus long : les dix lignes sur les réussites sont mieux à leur place sur le papier.",
           "Le format exige BEGIN:VCARD en première ligne et END:VCARD en dernière. Sans elles, le téléphone ne sait pas que c'est une carte et affiche du texte brut.",
         ],
       },
@@ -658,7 +658,7 @@ const pages: LandingPage[] = [
       },
       {
         q: "Pourquoi mon téléphone ne propose pas d'enregistrer le contact ?",
-        a: "La structure est probablement cassée : BEGIN:VCARD ou END:VCARD manquant, points-virgules non échappés, ou ancien format avec un encodage incompris.",
+        a: "La structure est probablement cassée : il manque BEGIN:VCARD ou END:VCARD, points-virgules non échappés, ou ancien format avec un encodage incompris.",
       },
     ],
     cta: "Créer une vCard QR",
@@ -670,7 +670,7 @@ const pages: LandingPage[] = [
     description:
       "Comment choisir la taille d'un QR : règle de distance, pourquoi le module compte plus que les centimètres, quelles marges prévoir et pourquoi un lien long se lit moins bien.",
     h1: "Taille d'un QR à imprimer : combien de centimètres",
-    lede: "Un code échoue quand ses modules sont trop petits — et la taille en centimètres ne veut rien dire seule. Ce sont la densité, la distance et les marges qui décident.",
+    lede: "Un code échoue quand ses modules sont trop petits — et la taille en centimètres ne veut rien dire à elle seule. Ce sont la densité, la distance et les marges qui décident.",
     demo: {
       value: "https://qr-ix.com/d/print",
       label: "Un lien court : moins de modules, donc un point plus gros à taille égale",
@@ -762,7 +762,7 @@ const pages: LandingPage[] = [
       {
         heading: "Pourquoi la caisse râle",
         paragraphs: [
-          "Trois causes fréquentes : clé de contrôle fausse, numéro absent de la base du magasin, ou code déjà utilisé par un autre produit. La première se voit tout de suite — le lecteur signale une erreur de format.",
+          "Trois causes fréquentes : clé de contrôle fausse, numéro absent de la base du magasin, code déjà utilisé par un autre produit. La première se voit tout de suite — le lecteur signale une erreur de format.",
           "La deuxième est organisationnelle : le code est bon, mais le produit manque au catalogue. La troisième arrive avec la génération manuelle, quand un fabricant invente des numéros et obtient des doublons.",
           "C'est pourquoi le commerce prend un GTIN auprès de GS1 : le numéro est alors unique au monde et n'a pas à être négocié avec chaque magasin.",
         ],

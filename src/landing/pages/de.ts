@@ -282,7 +282,7 @@ const pages: LandingPage[] = [
       {
         heading: "Das Problem, mit dem alles begann",
         paragraphs: [
-          "Anfang der Neunziger trugen Teile bei Denso, einem Hersteller von Automobilkomponenten, einfache lineare Barcodes. Ein Code enthielt wenig: eine Teilenummer, manchmal eine Charge. Wer im Lager arbeitete, scannte mehrere Etiketten hintereinander, und am Band multipliziert sich jede zusätzliche Sekunde mit Tausenden Vorgängen pro Tag.",
+          "Anfang der Neunziger trugen Teile bei Denso, einem Hersteller von Automobilkomponenten, einfache lineare Barcodes. Ein Code enthielt wenig: eine Teilenummer, manchmal eine Charge. Wer im Lager arbeitete, las mehrere Etiketten hintereinander ab, und am Band multipliziert sich jede zusätzliche Sekunde mit Tausenden Vorgängen pro Tag.",
           "Gesucht war ein Code, der mehr Daten fasst und schneller gelesen wird, und zwar aus jedem Winkel: Der Mitarbeiter fährt mit dem Leser über das Teil, statt auf einen geraden Streifen zu zielen. Ein linearer Barcode kann das nicht — er kodiert Daten nur in der Breite, in einer Zeile.",
         ],
       },

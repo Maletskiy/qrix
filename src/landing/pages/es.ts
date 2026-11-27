@@ -622,7 +622,7 @@ const pages: LandingPage[] = [
         heading: "El conjunto mínimo de campos",
         paragraphs: [
           "Mínimo útil: nombre (FN), empresa (ORG) y una vía de contacto: teléfono (TEL) o correo (EMAIL). Con eso el contacto se guarda y se reconoce.",
-          "Lo demás es opcional: puesto (TITLE), sitio (URL), dirección (ADR), nota (NOTE). Más campos, código más largo: diez líneas sobre logros mejor en papel.",
+          "Lo demás es opcional: puesto (TITLE), sitio (URL), dirección (ADR), nota (NOTE). Más campos, código más largo: diez líneas sobre logros están mejor en papel.",
           "El formato exige BEGIN:VCARD en la primera línea y END:VCARD en la última. Sin ellas el móvil no sabe que es una tarjeta y muestra texto plano.",
         ],
       },
