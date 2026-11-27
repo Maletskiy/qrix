@@ -37,10 +37,15 @@ function boot(): void {
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", host.dataset.label ?? "");
 
-    host.replaceChildren(canvas);
+    // сцена с перспективой и скруглением: код наклоняется и не обрезается рамкой
+    const stage = document.createElement("div");
+    stage.className = "qr-canvas";
+    stage.appendChild(canvas);
+
+    host.replaceChildren(stage);
     host.classList.add("card__qr--live");
 
-    mountQrCanvas(host, canvas, scene, BRAND_ACCENT);
+    mountQrCanvas(stage, canvas, scene, BRAND_ACCENT);
   }
 }
 
