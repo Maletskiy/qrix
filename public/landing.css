@@ -755,6 +755,19 @@ code {
   box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
 }
 
+/* заголовок и тег в одну строку: тег прижат вправо */
+.guides__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guides__head strong {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* тег статьи вместо деления на разделы */
 .guides__tag {
   display: inline-flex;
@@ -767,6 +780,8 @@ code {
   font-size: 12px;
   letter-spacing: 0.02em;
   white-space: nowrap;
+  flex: none;
+  margin-top: 1px;
 }
 
 

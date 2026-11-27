@@ -237,9 +237,11 @@ function guideCard(
 
   return `          <li><a href="${pageUrl(site, bundles, lang, index)}"><span class="guides__frame"><img src="${coverThumb(
     kindOf(index)
-  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><span class="guides__tag" data-group="${page.group === "barcode" ? "barcode" : "qr"}">${esc(
-    tag
-  )}</span><strong><span>${esc(page.title)}</span></strong><span class="guides__note">${esc(
+  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><span class="guides__head"><strong><span>${esc(
+    page.title
+  )}</span></strong><span class="guides__tag" data-group="${
+    page.group === "barcode" ? "barcode" : "qr"
+  }">${esc(tag)}</span></span><span class="guides__note">${esc(
     short(page.lede, 160)
   )}</span></a></li>`;
 }
