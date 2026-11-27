@@ -332,6 +332,72 @@ const pages = [
     cta: "Build your own QR code",
     ctaHref: "/",
   },
+  {
+    slug: "staticheskie-i-dinamicheskie-qr",
+    title: "Static vs dynamic QR codes: the difference and how to choose",
+    description:
+      "How static and dynamic QR codes differ: what sits inside, whether the link can change after printing, where scan stats come from, and when flexibility costs more than it gives.",
+    h1: "Static vs dynamic QR codes: the difference and how to choose",
+    lede: "One code holds the data itself, the other holds a short address. Everything follows from that: whether you can change the content after printing, whether a server is involved, and what happens if the service shuts down.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "A short address: behind it hides a link you can edit",
+    },
+    sections: [
+      {
+        heading: "What sits inside the code",
+        paragraphs: [
+          "A static code carries the data itself: a website address, a piece of text, a Wi-Fi string, a phone number. The phone reads the matrix and gets the value right away — nothing in between. You can print such a code on a box, put it in a PDF and forget about it: it works as long as the image can be read.",
+          "A dynamic code carries a short address like qr-ix.com/d/abc123. The phone opens that address, the server looks at what is currently stored in the code and sends the person on — to the new link. The matrix does not change; the server's answer does.",
+          "Hence the main consequence: a static code cannot be reprogrammed. If the link goes stale, you print a new batch. A dynamic one can be edited as many times as needed, as long as the record on the server lives.",
+        ],
+      },
+      {
+        heading: "What you can and cannot do",
+        paragraphs: [
+          "A dynamic code gives two things a static one does not: changing the content after printing and scan statistics. You see how many times it was scanned, on which days, from which countries and on what devices. The same data lets you compare two locations or two print runs without touching the artwork.",
+          "But flexibility only concerns the link. If the code must hold data rather than an address — Wi-Fi, a Bitcoin payment string, a vCard — dynamic makes no sense: the phone expects that data inside the code, not a page with it. Such a code stays static with any service.",
+          "So the honest rule is simple: make dynamic what a person opens as a link. Everything else is static, and that is not a limitation but a property of the format.",
+        ],
+      },
+      {
+        heading: "What flexibility costs",
+        paragraphs: [
+          "A dynamic code depends on a server. While the service lives, the link changes and statistics accumulate. If the service closes, every printed code in the batch stops leading anywhere — the matrix on the box remains, but there is no answer behind it. That is the main risk, and it is worth keeping in mind when choosing a service for packaging that must last years.",
+          "There is also a privacy cost: a static code never touches the network, while a dynamic one knows it was scanned. A good service collects little — counts by a hash of IP and day, keeps no raw addresses and sets no cookies. But the fact of a scan still passes through a server.",
+          "And the third cost is offline. A static code reads on a plane, in a mine or in a basement: the data is already in the picture. A dynamic one without network will open the browser page, but the redirect will not happen.",
+        ],
+      },
+      {
+        heading: "How to choose",
+        paragraphs: [
+          "Choose static if the content will not change: a website address, guest Wi-Fi, a contact on a business card, a number on packaging, an instruction. It is cheaper, more reliable and depends on nobody's server.",
+          "Choose dynamic if the content may change, you need statistics, or several codes share one destination: a café menu, a campaign flyer, a promo on packaging, a link in a post you may want to redirect later.",
+          "There is also a middle ground: print a static code that points to your own redirect page. Then you control the link's lifetime yourself — for as long as your domain lives.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Can a static code be turned into a dynamic one?",
+        a: "No. The data is already baked into the matrix, so the old code keeps leading where it did. Only a newly printed code can become dynamic.",
+      },
+      {
+        q: "What happens to a dynamic code if the service shuts down?",
+        a: "The code stops working: the matrix points to the service domain, and with no server answer there is no redirect. For packaging that must last years, pick a service you trust or keep the redirect on your own domain.",
+      },
+      {
+        q: "Do dynamic codes count scans without cookies?",
+        a: "Yes. Counting the fact of a visit is enough: day, country and device type. Qrix stores no raw IPs and sets no cookies — a counter does not need them.",
+      },
+      {
+        q: "Why can't Wi-Fi or crypto be dynamic?",
+        a: "The phone expects the data inside the code: a WIFI: string with the password or a payment URI. A link to a page will not join a network or fill in a wallet address.",
+      },
+    ],
+    cta: "Build a QR code",
+    ctaHref: "/",
+  },
 ];
 
 export const en: LandingBundle = { chrome, pages };

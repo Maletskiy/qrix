@@ -332,6 +332,72 @@ const pages = [
     cta: "Eigenen QR-Code erstellen",
     ctaHref: "/",
   },
+  {
+    slug: "staticheskie-i-dinamicheskie-qr",
+    title: "Statischer und dynamischer QR-Code: Unterschied und Wahl",
+    description:
+      "Worin sich statische und dynamische QR-Codes unterscheiden: was drinsteckt, ob sich der Link nach dem Druck ändern lässt, woher die Statistik kommt und was Flexibilität kostet.",
+    h1: "Statischer und dynamischer QR-Code: Unterschied und Wahl",
+    lede: "Im einen liegen die Daten selbst, im anderen eine kurze Adresse. Daraus folgt alles: ob sich der Inhalt nach dem Druck ändern lässt, ob ein Server nötig ist und was passiert, wenn der Dienst schließt.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "Eine kurze Adresse: dahinter steckt ein änderbarer Link",
+    },
+    sections: [
+      {
+        heading: "Was im Code steckt",
+        paragraphs: [
+          "Ein statischer Code trägt die Daten selbst: Website-Adresse, Text, Wi-Fi-Zeichenkette, Telefonnummer. Das Telefon liest die Matrix und hat den Wert sofort — ohne Zwischenstation. Man kann ihn auf einen Karton drucken, in ein PDF legen und vergessen: Er funktioniert, solange das Bild lesbar ist.",
+          "Ein dynamischer Code trägt eine kurze Adresse wie qr-ix.com/d/abc123. Das Telefon öffnet diese Adresse, der Server sieht nach, was aktuell im Code steht, und schickt die Person weiter — zum neuen Link. Die Matrix ändert sich nicht, die Antwort des Servers schon.",
+          "Daraus folgt das Wichtigste: Ein statischer Code lässt sich nicht umprogrammieren. Ist der Link veraltet, wird neu gedruckt. Ein dynamischer lässt sich beliebig oft ändern, solange der Eintrag auf dem Server lebt.",
+        ],
+      },
+      {
+        heading: "Was geht und was nicht",
+        paragraphs: [
+          "Ein dynamischer Code gibt zwei Dinge, die ein statischer nicht hat: Inhalt nach dem Druck ändern und Scan-Statistik. Man sieht, wie oft gescannt wurde, an welchen Tagen, aus welchen Ländern und auf welchen Geräten. Damit lassen sich zwei Standorte oder zwei Auflagen vergleichen, ohne das Layout anzufassen.",
+          "Die Flexibilität betrifft aber nur den Link. Muss der Code Daten enthalten statt einer Adresse — Wi-Fi, eine Bitcoin-Zahlungszeichenkette, eine vCard —, ist dynamisch sinnlos: Das Telefon erwartet die Daten im Code, nicht eine Seite damit. Solche Codes bleiben bei jedem Dienst statisch.",
+          "Die ehrliche Regel ist also einfach: Dynamisch macht man, was ein Mensch als Link öffnet. Alles andere ist statisch, und das ist keine Einschränkung, sondern eine Eigenschaft des Formats.",
+        ],
+      },
+      {
+        heading: "Was Flexibilität kostet",
+        paragraphs: [
+          "Ein dynamischer Code hängt an einem Server. Solange der Dienst lebt, ändert sich der Link und die Statistik wächst. Schließt der Dienst, führen alle gedruckten Codes der Auflage nirgendwohin — die Matrix bleibt auf dem Karton, die Antwort fehlt. Das ist das Hauptrisiko, gerade bei Verpackungen, die Jahre halten sollen.",
+          "Dazu kommt ein Datenschutzpreis: Ein statischer Code geht nie ins Netz, ein dynamischer weiß, dass er gescannt wurde. Ein guter Dienst sammelt wenig — Zählung über Hash aus IP und Tag, keine rohen Adressen, keine Cookies. Der Scan selbst läuft aber über einen Server.",
+          "Und der dritte Preis ist offline. Ein statischer Code liest im Flugzeug, im Bergwerk oder im Keller: Die Daten stecken im Bild. Ein dynamischer öffnet ohne Netz zwar die Browserseite, die Weiterleitung passiert aber nicht.",
+        ],
+      },
+      {
+        heading: "Wie man wählt",
+        paragraphs: [
+          "Statisch, wenn der Inhalt sich nicht ändert: Website-Adresse, Gast-WLAN, Kontakt auf der Visitenkarte, Nummer auf der Verpackung, Anleitung. Das ist billiger, robuster und hängt an keinem fremden Server.",
+          "Dynamisch, wenn der Inhalt sich ändern kann, Statistik gebraucht wird oder mehrere Codes ein Ziel teilen: Café-Menü, Kampagne im Flyer, Promo auf der Verpackung, Link in einem Beitrag, der später umgeleitet werden soll.",
+          "Es gibt auch den Mittelweg: einen statischen Code drucken, der auf die eigene Weiterleitungsseite zeigt. Dann bestimmen Sie die Lebensdauer des Links selbst — solange Ihre Domain lebt.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Lässt sich ein statischer Code in einen dynamischen umwandeln?",
+        a: "Nein. Die Daten stecken schon in der Matrix, der alte Code führt weiterhin ans selbe Ziel. Nur ein neu gedruckter Code kann dynamisch werden.",
+      },
+      {
+        q: "Was passiert mit einem dynamischen Code, wenn der Dienst schließt?",
+        a: "Der Code funktioniert nicht mehr: Die Matrix zeigt auf die Domain des Dienstes, ohne Antwort gibt es keine Weiterleitung. Für langlebige Verpackungen einen vertrauenswürdigen Dienst wählen oder die Weiterleitung auf der eigenen Domain halten.",
+      },
+      {
+        q: "Zählen dynamische Codes Scans ohne Cookies?",
+        a: "Ja. Der Besuch selbst genügt: Tag, Land und Gerätetyp. Qrix speichert keine rohen IPs und setzt keine Cookies — ein Zähler braucht sie nicht.",
+      },
+      {
+        q: "Warum lassen sich WLAN und Krypto nicht dynamisch machen?",
+        a: "Das Telefon erwartet die Daten im Code: eine WIFI:-Zeichenkette mit Passwort oder eine Zahlungs-URI. Ein Link auf eine Seite verbindet kein Netzwerk und füllt keine Wallet-Adresse.",
+      },
+    ],
+    cta: "QR-Code erstellen",
+    ctaHref: "/",
+  },
 ];
 
 export const de: LandingBundle = { chrome, pages };

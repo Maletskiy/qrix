@@ -332,6 +332,72 @@ const pages = [
     cta: "Créer son QR code",
     ctaHref: "/",
   },
+  {
+    slug: "staticheskie-i-dinamicheskie-qr",
+    title: "QR statique ou dynamique : différences et choix",
+    description:
+      "Ce qui distingue un QR statique d'un QR dynamique : ce qu'il contient, la possibilité de changer le lien après impression, l'origine des statistiques et le prix de la souplesse.",
+    h1: "QR statique ou dynamique : différences et choix",
+    lede: "L'un contient les données elles-mêmes, l'autre une adresse courte. Tout en découle : peut-on changer le contenu après impression, faut-il un serveur et que se passe-t-il si le service ferme.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "Une adresse courte : derrière elle, un lien modifiable",
+    },
+    sections: [
+      {
+        heading: "Ce que contient le code",
+        paragraphs: [
+          "Un code statique porte les données : adresse d'un site, texte, chaîne Wi-Fi, numéro de téléphone. Le téléphone lit la matrice et obtient la valeur immédiatement, sans intermédiaire. On peut l'imprimer sur un carton, l'insérer dans un PDF et l'oublier : il fonctionne tant que l'image reste lisible.",
+          "Un code dynamique porte une adresse courte du type qr-ix.com/d/abc123. Le téléphone ouvre cette adresse, le serveur regarde ce qui est enregistré dans le code et envoie la personne plus loin, vers le nouveau lien. La matrice ne change pas ; la réponse du serveur, si.",
+          "D'où la conséquence principale : un code statique ne se reprogramme pas. Si le lien devient obsolète, il faut réimprimer. Un code dynamique se modifie autant de fois que nécessaire, tant que l'enregistrement sur le serveur existe.",
+        ],
+      },
+      {
+        heading: "Ce qui est possible et ce qui ne l'est pas",
+        paragraphs: [
+          "Un code dynamique apporte deux choses qu'un statique n'a pas : la modification du contenu après impression et les statistiques de scans. On voit combien de fois le code a été scanné, quels jours, depuis quels pays et sur quels appareils. Cela permet aussi de comparer deux emplacements ou deux tirages sans retoucher la maquette.",
+          "Mais la souplesse ne concerne que le lien. Si le code doit contenir des données et non une adresse — Wi-Fi, chaîne de paiement Bitcoin, vCard —, le dynamique n'a pas de sens : le téléphone attend ces données dans le code, pas une page qui les affiche. Un tel code reste statique quel que soit le service.",
+          "La règle honnête est donc simple : on rend dynamique ce qu'une personne ouvre comme un lien. Le reste est statique, ce n'est pas une limite mais une propriété du format.",
+        ],
+      },
+      {
+        heading: "Ce que coûte la souplesse",
+        paragraphs: [
+          "Un code dynamique dépend d'un serveur. Tant que le service vit, le lien change et les statistiques s'accumulent. Si le service ferme, tous les codes imprimés du tirage cessent de mener quelque part : la matrice reste sur le carton, mais il n'y a plus de réponse derrière. C'est le risque principal, à garder en tête pour un emballage destiné à durer des années.",
+          "Il y a aussi un coût de confidentialité : un code statique ne touche jamais au réseau, un code dynamique sait qu'il a été scanné. Un bon service collecte peu — comptage par empreinte d'IP et de jour, sans adresses brutes ni cookies. Mais le fait du scan passe tout de même par un serveur.",
+          "Troisième coût : le hors-ligne. Un code statique se lit dans l'avion, dans une mine ou au sous-sol : la donnée est déjà dans l'image. Un code dynamique sans réseau ouvrira la page du navigateur, mais la redirection n'aura pas lieu.",
+        ],
+      },
+      {
+        heading: "Comment choisir",
+        paragraphs: [
+          "Choisissez le statique si le contenu ne changera pas : adresse d'un site, Wi-Fi invité, contact sur une carte de visite, numéro sur un emballage, notice. C'est moins cher, plus fiable et indépendant du serveur d'autrui.",
+          "Choisissez le dynamique si le contenu peut changer, s'il faut des statistiques ou si plusieurs codes partagent une même destination : menu de café, campagne sur un flyer, promo sur un emballage, lien dans une publication à rediriger plus tard.",
+          "Il existe aussi un compromis : imprimer un code statique qui pointe vers votre propre page de redirection. Vous gardez alors la main sur la durée de vie du lien — aussi longtemps que votre domaine existe.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Peut-on transformer un code statique en code dynamique ?",
+        a: "Non. Les données sont déjà fixées dans la matrice, l'ancien code continuera de mener au même endroit. Seul un nouveau code imprimé peut devenir dynamique.",
+      },
+      {
+        q: "Que devient un code dynamique si le service ferme ?",
+        a: "Le code cesse de fonctionner : la matrice pointe vers le domaine du service et, sans réponse, il n'y a pas de redirection. Pour un emballage durable, choisissez un service de confiance ou gardez la redirection sur votre domaine.",
+      },
+      {
+        q: "Les codes dynamiques comptent-ils les scans sans cookies ?",
+        a: "Oui. Compter le fait de la visite suffit : jour, pays et type d'appareil. Qrix ne stocke pas d'IP brute et ne pose pas de cookies — un compteur n'en a pas besoin.",
+      },
+      {
+        q: "Pourquoi le Wi-Fi et la crypto ne peuvent-ils pas être dynamiques ?",
+        a: "Le téléphone attend les données dans le code : une chaîne WIFI: avec le mot de passe ou un URI de paiement. Un lien vers une page ne connecte pas au réseau et ne remplit pas l'adresse d'un portefeuille.",
+      },
+    ],
+    cta: "Créer un QR code",
+    ctaHref: "/",
+  },
 ];
 
 export const fr: LandingBundle = { chrome, pages };

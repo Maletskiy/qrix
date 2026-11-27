@@ -332,6 +332,72 @@ const pages = [
     cta: "Crear mi código QR",
     ctaHref: "/",
   },
+  {
+    slug: "staticheskie-i-dinamicheskie-qr",
+    title: "QR estático o dinámico: diferencias y cómo elegir",
+    description:
+      "En qué se diferencian un QR estático y uno dinámico: qué llevan dentro, si se puede cambiar el enlace tras imprimir, de dónde salen las estadísticas y qué cuesta la flexibilidad.",
+    h1: "QR estático o dinámico: diferencias y cómo elegir",
+    lede: "Uno lleva los datos dentro y el otro una dirección corta. De ahí sale todo: si se puede cambiar el contenido tras imprimir, si hace falta un servidor y qué pasa si el servicio cierra.",
+    demo: {
+      value: "https://qr-ix.com/d/example",
+      label: "Una dirección corta: detrás se esconde un enlace editable",
+    },
+    sections: [
+      {
+        heading: "Qué lleva dentro el código",
+        paragraphs: [
+          "Un código estático lleva los datos: la dirección de un sitio, un texto, una cadena Wi-Fi, un teléfono. El móvil lee la matriz y obtiene el valor al instante, sin intermediarios. Se puede imprimir en una caja, meter en un PDF y olvidarse: funciona mientras la imagen se lea.",
+          "Un código dinámico lleva una dirección corta del tipo qr-ix.com/d/abc123. El móvil abre esa dirección, el servidor mira qué hay guardado ahora en el código y manda a la persona más allá, al nuevo enlace. La matriz no cambia; la respuesta del servidor sí.",
+          "De ahí la consecuencia principal: un código estático no se puede reprogramar. Si el enlace caduca, hay que imprimir otra tirada. Uno dinámico se edita tantas veces como haga falta, mientras viva el registro en el servidor.",
+        ],
+      },
+      {
+        heading: "Qué se puede y qué no",
+        paragraphs: [
+          "Un código dinámico aporta dos cosas que el estático no tiene: cambiar el contenido tras imprimir y estadísticas de escaneos. Se ve cuántas veces se escaneó, qué días, desde qué países y en qué dispositivos. Eso permite comparar dos locales o dos tiradas sin tocar el diseño.",
+          "Pero la flexibilidad solo afecta al enlace. Si el código debe llevar datos y no una dirección —Wi-Fi, una cadena de pago Bitcoin, una vCard—, lo dinámico no tiene sentido: el móvil espera esos datos dentro del código, no una página que los muestre. Ese código sigue siendo estático con cualquier servicio.",
+          "La regla honesta es sencilla: se hace dinámico lo que una persona abre como enlace. Todo lo demás es estático, y no es una limitación sino una propiedad del formato.",
+        ],
+      },
+      {
+        heading: "Cuánto cuesta la flexibilidad",
+        paragraphs: [
+          "Un código dinámico depende de un servidor. Mientras el servicio viva, el enlace cambia y las estadísticas se acumulan. Si el servicio cierra, todos los códigos impresos de la tirada dejan de llevar a ningún sitio: la matriz sigue en la caja, pero no hay respuesta detrás. Es el riesgo principal, y conviene tenerlo presente al elegir servicio para un envase que debe durar años.",
+          "También hay un coste de privacidad: un código estático no toca la red, uno dinámico sabe que lo escanearon. Un buen servicio recoge poco: cuenta con un hash de IP y día, no guarda direcciones crudas ni pone cookies. Pero el hecho del escaneo pasa por un servidor.",
+          "Y el tercer coste es el modo sin conexión. Un código estático se lee en un avión, en una mina o en un sótano: los datos ya están en la imagen. Uno dinámico sin red abrirá la página del navegador, pero la redirección no ocurrirá.",
+        ],
+      },
+      {
+        heading: "Cómo elegir",
+        paragraphs: [
+          "Elige estático si el contenido no va a cambiar: dirección del sitio, Wi-Fi para invitados, contacto en una tarjeta, número en un envase, instrucciones. Es más barato, más fiable e independiente del servidor de otros.",
+          "Elige dinámico si el contenido puede cambiar, necesitas estadísticas o varios códigos comparten un destino: menú de café, campaña en un folleto, promo en un envase, un enlace en una publicación que quieras redirigir después.",
+          "También hay término medio: imprimir un código estático que apunte a tu propia página de redirección. Así controlas tú la vida del enlace, mientras viva tu dominio.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Se puede convertir un código estático en dinámico?",
+        a: "No. Los datos ya están fijados en la matriz, el código antiguo seguirá llevando al mismo sitio. Solo un código recién impreso puede ser dinámico.",
+      },
+      {
+        q: "¿Qué pasa con un código dinámico si el servicio cierra?",
+        a: "El código deja de funcionar: la matriz apunta al dominio del servicio y sin respuesta no hay redirección. Para envases duraderos conviene elegir un servicio de confianza o mantener la redirección en tu dominio.",
+      },
+      {
+        q: "¿Los códigos dinámicos cuentan escaneos sin cookies?",
+        a: "Sí. Basta con contar el hecho de la visita: día, país y tipo de dispositivo. Qrix no guarda IPs crudas ni pone cookies: un contador no las necesita.",
+      },
+      {
+        q: "¿Por qué el Wi-Fi y las cripto no pueden ser dinámicos?",
+        a: "El móvil espera los datos dentro del código: una cadena WIFI: con la contraseña o una URI de pago. Un enlace a una página no conecta a una red ni rellena una dirección de cartera.",
+      },
+    ],
+    cta: "Crear un código QR",
+    ctaHref: "/",
+  },
 ];
 
 export const es: LandingBundle = { chrome, pages };

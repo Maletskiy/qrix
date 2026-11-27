@@ -21,6 +21,7 @@ const COVERS: { kind: string; word: string }[] = [
   { kind: "bitcoin", word: "Bitcoin" },
   { kind: "svg", word: "SVG" },
   { kind: "history", word: "1994" },
+  { kind: "dynamic", word: "Live" },
 ];
 
 async function main(): Promise<void> {
