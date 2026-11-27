@@ -742,3 +742,18 @@ code {
   width: 100%;
   height: auto;
 }
+
+/* живой код на странице-гайде: canvas занимает место статического SVG */
+.card__qr--live {
+  padding: 0;
+  background: #ffffff;
+}
+
+.card__qr--live canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  cursor: crosshair;
+  touch-action: manipulation;
+}

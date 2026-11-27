@@ -351,7 +351,13 @@ ${section.paragraphs.map((text) => `          <p>${esc(text)}</p>`).join("\n")}
 
         <aside class="layout__aside">
           <figure class="card">
-            <div class="card__qr${page.demo.kind === "barcode" ? " card__qr--barcode" : ""}">${qrSvg}</div>
+            <div class="card__qr${page.demo.kind === "barcode" ? " card__qr--barcode" : ""}"${
+              page.demo.kind === "barcode"
+                ? ""
+                : ` data-demo="${esc(page.demo.value)}" data-index="${index}" data-label="${esc(
+                    page.demo.label
+                  )}"`
+            }>${qrSvg}</div>
             <div class="card__meta">
               <span class="card__label">${esc(chrome.demoTitle)}</span>
               <code class="card__value">${esc(page.demo.value)}</code>
@@ -387,6 +393,11 @@ ${guideCards(site, lang, bundles, index)}
 
     ${footer(chrome)}
   </div>
+  ${
+    page.demo.kind === "barcode"
+      ? ""
+      : `<script src="/assets/article-qr.js" defer></script>`
+  }
 </body>
 </html>
 `;

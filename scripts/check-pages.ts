@@ -132,9 +132,12 @@ function main(): void {
       ok(html.includes("FAQPage"), where, "нет разметки FAQPage");
 
       // --- код на странице действительно читается ---
-      const svgStart = html.indexOf('<div class="card__qr">');
-      const svgEnd = html.indexOf("</div>", svgStart);
-      const svg = svgStart >= 0 ? html.slice(svgStart + '<div class="card__qr">'.length, svgEnd) : "";
+      // у карточки могут быть data-атрибуты для живого кода — берём открывающий тег целиком
+      const cardMatch = html.match(/<div class="card__qr[^"]*"[^>]*>/);
+      const svgStart = cardMatch ? cardMatch.index ?? -1 : -1;
+      const svgEnd = svgStart >= 0 ? html.indexOf("</div>", svgStart) : -1;
+      const svg =
+        cardMatch && svgEnd > 0 ? html.slice(svgStart + cardMatch[0].length, svgEnd) : "";
       ok(svg.startsWith("<svg"), where, "не найден SVG кода");
 
       if (svg.startsWith("<svg")) {
@@ -168,6 +171,21 @@ function main(): void {
               : `код декодируется в «${decoded}», ожидалось «${page.demo.value}»`
           );
         }
+      }
+
+      // живой код: у QR-страниц скрипт и данные для него, у штрихкодов — нет
+      const hasScript = html.includes('src="/assets/article-qr.js"');
+      if (page.demo.kind === "barcode") {
+        ok(!hasScript, where, "на странице штрихкода подключён скрипт живого QR");
+      } else {
+        ok(hasScript, where, "нет скрипта живого кода");
+        ok(existsSync(join(OUT, "assets", "article-qr.js")), where, "не собран assets/article-qr.js");
+        const demoAttr = attr(html, /data-demo="([^"]*)"/);
+        ok(
+          demoAttr !== null && unescapeHtml(demoAttr) === page.demo.value,
+          where,
+          "data-demo не совпадает с содержимым кода"
+        );
       }
 
       const shown = attr(html, /<code class="card__value">([\s\S]*?)<\/code>/);

@@ -13,7 +13,7 @@ import { renderBarcodeSvg } from "../src/landing/barcode-svg";
 import { COVER_KINDS } from "../src/landing/types";
 import { encodeMatrix } from "../src/lib/qr";
 import { renderSvg } from "../src/lib/render";
-import type { RenderOptions } from "../src/lib/render";
+import { demoEcc, demoOptions } from "../src/landing/demo-qr";
 
 const OUT = "dist";
 
@@ -26,38 +26,12 @@ const LOGO =
   readFileSync(join("public", "qrix-badge.svg")).toString("base64");
 
 function makeQr(value: string, index: number): string {
-  // у страницы с логотипом — H и вырезанная область, как в самом генераторе
-  const withLogo = index === 1;
-
-  const encoded = encodeMatrix(value, withLogo ? "H" : "Q");
+  const encoded = encodeMatrix(value, demoEcc(index));
   if (!encoded.ok) {
     throw new Error(`не удалось закодировать демо для «${value}»: ${encoded.error}`);
   }
 
-  const options: RenderOptions = {
-    matrix: encoded.matrix,
-    size: 512,
-    margin: 4,
-    dotStyle: "rounded",
-    eyeFrame: "rounded",
-    eyeBall: "rounded",
-    fillMode: "solid",
-    gradientKind: "vertical",
-    color1: "#0b0c0e",
-    color2: "#0b0c0e",
-    bgColor: "#ffffff",
-    bgTransparent: false,
-    logo: withLogo ? LOGO : null,
-    logoPlateColor: "#ffffff",
-    logoRatio: 0.26,
-    logoPadding: 0.12,
-    logoRadius: 0.24,
-    caption: { enabled: false, text: "", color: "#000000", font: "", scale: 1 },
-    shapeScale: 1,
-    dotRadius: 0.5,
-  };
-
-  return renderSvg(options);
+  return renderSvg(demoOptions(encoded.matrix, index, LOGO));
 }
 
 function write(file: string, content: string): void {
