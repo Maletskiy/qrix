@@ -598,6 +598,72 @@ const pages: LandingPage[] = [
     cta: "Barcode erstellen",
     ctaHref: "/barcode",
   },
+  {
+    slug: "qr-kod-vizitka",
+    title: "QR-Visitenkarte: vCard ohne typische Fehler",
+    description:
+      "Wie eine Visitenkarte in den QR-Code kommt: welche Felder nötig sind, warum Kyrillisch kaputtgeht, vCard 2.1 gegen 3.0 und wie man vor der Auflage testet.",
+    h1: "QR-Visitenkarte: vCard ohne typische Fehler",
+    lede: "In diesem Code steckt kein Link, sondern die Karte selbst: Name, Firma, Telefon. Das Telefon liest sie und bietet an, den Kontakt zu speichern — ohne Tippen und ohne Internet.",
+    demo: {
+      value: "BEGIN:VCARD\nVERSION:3.0\nFN:Alexey Maletskiy\nORG:Qrix\nTEL:+7 999 000-00-00\nEND:VCARD",
+      label: "vCard: ein paar Textzeilen, die das Telefon in einen Kontakt verwandelt",
+    },
+    sections: [
+      {
+        heading: "Was vCard ist und warum sie im Code steckt",
+        paragraphs: [
+          "vCard ist ein Textformat für Visitenkarten, über zwanzig Jahre alt. Es kennt Felder für Name, Firma, Position, Telefone, E-Mail, Adresse und Notiz. Telefone und Mailprogramme verstehen es ohne App.",
+          "Der Code speichert diese Zeilen vollständig, deshalb funktioniert die Karte offline und hängt an keiner Website. Man zielt mit der Kamera, sieht die Kontaktkarte und speichert sie mit einem Tipp.",
+          "Die Kehrseite: Es sind mehr Daten als in einem Link, also ist der Code dichter. Auf einem kleinen Aufkleber liest er vielleicht nicht — eine vCard sollte größer gedruckt werden als ein gewöhnlicher Code.",
+        ],
+      },
+      {
+        heading: "Das minimale Feldset",
+        paragraphs: [
+          "Ein brauchbares Minimum: Name (FN), Firma (ORG) und ein Kontaktweg — Telefon (TEL) oder E-Mail (EMAIL). Das reicht, damit der Kontakt gespeichert und erkannt wird.",
+          "Alles andere ist optional: Position (TITLE), Website (URL), Adresse (ADR), Notiz (NOTE). Mehr Felder, längerer Code — zehn Zeilen über Erfolge gehören aufs Papier.",
+          "Das Format verlangt BEGIN:VCARD als erste und END:VCARD als letzte Zeile. Fehlen sie, erkennt das Telefon keine Visitenkarte und zeigt nur Text.",
+        ],
+      },
+      {
+        heading: "Warum Kyrillisch kaputtgeht",
+        paragraphs: [
+          "vCard 2.1 setzt UTF-8 nicht voraus, und manche alten Telefone lesen russische Buchstaben als Müll. vCard 3.0 erwartet UTF-8, moderne Geräte lesen sie korrekt.",
+          "Felder enthalten Dienstzeichen: Semikolon trennt Namensteile, Komma trennt Listeneinträge, Backslash maskiert. Ohne Maskierung schneidet das Telefon den Wert ab — aus „Ivanov; Partner“ werden zwei.",
+          "Lange Werte also am echten Telefon testen: iPhone und Android. Das ist schneller, als in der Auflage zu erfahren, warum der Scanner nur den halben Firmennamen zeigt.",
+        ],
+      },
+      {
+        heading: "Drucken und prüfen",
+        paragraphs: [
+          "Größe wie bei einem Code mit langem Link: ab drei Zentimetern, bei vielen Feldern größer. Eine Visitenkarte wird selten aus der Ferne gelesen, Kontrast und Druckschärfe zählen mehr.",
+          "Auf zwei Telefonen mit verschiedenen Systemen prüfen: eines zeigt eine Kontaktvorschau, das andere öffnet vielleicht Text. Das ist normal — prüfen Sie nur, dass alle Felder da sind.",
+          "Und lassen Sie lesbaren Text auf dem Papier: Name, Telefon, E-Mail. Der Code beschleunigt das Speichern, aber wenn die Kamera versagt, muss klar sein, wen man anruft.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Worin unterscheidet sich vCard von einem Website-Link?",
+        a: "Ein Link öffnet eine Seite und braucht Internet. Eine vCard behält den Kontakt im Code und funktioniert offline — dafür ist der Code dichter.",
+      },
+      {
+        q: "Kann man ein Foto in die vCard legen?",
+        a: "Technisch ja, aber der Code wächst stark und liest sich vom Papier nicht mehr. Für ein Foto besser auf Profil oder Kontaktseite verlinken.",
+      },
+      {
+        q: "Wie viele Felder passen hinein?",
+        a: "Je mehr Felder, desto dichter der Code und desto größer muss er gedruckt werden. Praktische Grenze: Name, Firma, Position, zwei Telefone, E-Mail und Website.",
+      },
+      {
+        q: "Warum bietet mein Telefon das Speichern nicht an?",
+        a: "Wahrscheinlich ist die Struktur kaputt: BEGIN:VCARD oder END:VCARD fehlt, Semikolons sind nicht maskiert, oder ein altes Format mit unbekannter Kodierung wurde verwendet.",
+      },
+    ],
+    cta: "vCard-QR erstellen",
+    ctaHref: "/?type=contact",
+  },
 ];
 
 export const de: LandingBundle = { chrome, pages };

@@ -598,6 +598,72 @@ const pages: LandingPage[] = [
     cta: "Make a barcode",
     ctaHref: "/barcode",
   },
+  {
+    slug: "qr-kod-vizitka",
+    title: "QR business card: vCard without the usual mistakes",
+    description:
+      "How to put a business card into a QR code: which fields matter, why Cyrillic breaks, how vCard 2.1 differs from 3.0, and how to test before printing a batch.",
+    h1: "QR business card: vCard without the usual mistakes",
+    lede: "This code holds no link — it holds the card itself: name, company, phone. The phone reads it and offers to save the contact, with no typing and no internet.",
+    demo: {
+      value: "BEGIN:VCARD\nVERSION:3.0\nFN:Alexey Maletskiy\nORG:Qrix\nTEL:+7 999 000-00-00\nEND:VCARD",
+      label: "vCard: a few lines of text the phone turns into a contact",
+    },
+    sections: [
+      {
+        heading: "What vCard is and why it sits inside the code",
+        paragraphs: [
+          "vCard is a plain-text business card format that is over twenty years old. It has fields for name, organisation, job title, phones, email, address and a note. Phones and mail clients understand it without any app.",
+          "The code stores those lines in full, so the card works offline and depends on no website. A person points the camera, sees the contact card and saves it with one tap.",
+          "The flip side: there is more data than in a link, so the code is denser. On a small sticker it may fail to read — a vCard should be printed larger than an ordinary code.",
+        ],
+      },
+      {
+        heading: "The minimum set of fields",
+        paragraphs: [
+          "A working minimum: name (FN), organisation (ORG) and one way to reach you — phone (TEL) or email (EMAIL). That is enough for the contact to save and stay recognisable.",
+          "Everything else is optional: job title (TITLE), website (URL), address (ADR), note (NOTE). More fields mean a longer code, so ten lines about achievements are better left on paper.",
+          "The format requires BEGIN:VCARD as the first line and END:VCARD as the last. Without them the phone does not know it is a card and shows plain text.",
+        ],
+      },
+      {
+        heading: "Why Cyrillic breaks",
+        paragraphs: [
+          "vCard 2.1 does not assume UTF-8 by default, and some older phones read Russian letters as garbage. vCard 3.0 expects UTF-8, so modern devices read it correctly.",
+          "Fields contain service characters: a semicolon separates parts of a name, a comma separates list items, a backslash escapes. Without escaping, the phone cuts the value — an organisation like \"Ivanov; partners\" turns into two.",
+          "So test long values on a real phone: both iPhone and Android. That is faster than finding out on a print run why the scanner shows half a company name.",
+        ],
+      },
+      {
+        heading: "Print and verify",
+        paragraphs: [
+          "Size it like a code with a long link: from three centimetres, and larger if there are many fields. A business card is rarely read from far away, so contrast and print sharpness matter more than size.",
+          "Check on two phones with different systems: one shows a contact preview, another may open text. That is normal, but make sure every field is there and nothing is cut.",
+          "And keep readable text on the paper: name, phone, email. The code speeds up saving, but if the camera fails, a person still has to know whom to call.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "How is a vCard QR different from a link to a website?",
+        a: "A link opens a page and needs internet. A vCard keeps the contact inside the code and works offline, at the cost of a denser code.",
+      },
+      {
+        q: "Can I put a photo into a vCard?",
+        a: "Technically yes, but the code balloons and stops reading from paper. For a photo, use a link to a profile or a contact page.",
+      },
+      {
+        q: "How many fields fit?",
+        a: "The more fields, the denser the code and the larger it must be printed. A practical limit for a card is name, company, title, two phones, email and a website.",
+      },
+      {
+        q: "Why does my phone not offer to save the contact?",
+        a: "Most likely the structure is broken: BEGIN:VCARD or END:VCARD is missing, semicolons are not escaped, or an old format with an encoding the device cannot read was used.",
+      },
+    ],
+    cta: "Build a vCard QR",
+    ctaHref: "/?type=contact",
+  },
 ];
 
 export const en: LandingBundle = { chrome, pages };

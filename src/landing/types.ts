@@ -86,7 +86,7 @@ export type LandingBundle = {
 };
 
 /** Тема гайда: от неё зависит графика обложки. */
-export type CoverKind = "wifi" | "logo" | "bitcoin" | "svg" | "history" | "dynamic" | "ideas" | "ean" | "steps";
+export type CoverKind = "wifi" | "logo" | "bitcoin" | "svg" | "history" | "dynamic" | "ideas" | "ean" | "steps" | "vcard";
 
 /** Порядок тем совпадает с порядком страниц в каждом языке. */
-export const COVER_KINDS: CoverKind[] = ["wifi", "logo", "bitcoin", "svg", "history", "dynamic", "ideas", "ean", "steps"];
+export const COVER_KINDS: CoverKind[] = ["wifi", "logo", "bitcoin", "svg", "history", "dynamic", "ideas", "ean", "steps", "vcard"];

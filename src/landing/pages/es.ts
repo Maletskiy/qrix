@@ -598,6 +598,72 @@ const pages: LandingPage[] = [
     cta: "Crear un código de barras",
     ctaHref: "/barcode",
   },
+  {
+    slug: "qr-kod-vizitka",
+    title: "Tarjeta de visita en QR: vCard sin errores",
+    description:
+      "Cómo meter una tarjeta de visita en un QR: qué campos hacen falta, por qué se rompe el cirílico, vCard 2.1 frente a 3.0 y cómo probar antes de imprimir.",
+    h1: "Tarjeta de visita en QR: vCard sin errores",
+    lede: "Este código no lleva un enlace sino la tarjeta: nombre, empresa, teléfono. El móvil la lee y ofrece guardar el contacto, sin teclear nada y sin internet.",
+    demo: {
+      value: "BEGIN:VCARD\nVERSION:3.0\nFN:Alexey Maletskiy\nORG:Qrix\nTEL:+7 999 000-00-00\nEND:VCARD",
+      label: "vCard: unas líneas de texto que el móvil convierte en un contacto",
+    },
+    sections: [
+      {
+        heading: "Qué es vCard y por qué va dentro del código",
+        paragraphs: [
+          "vCard es un formato de texto para tarjetas de visita con más de veinte años. Tiene campos para nombre, empresa, puesto, teléfonos, correo, dirección y nota. Los móviles y clientes de correo lo entienden sin instalar nada.",
+          "El código guarda esas líneas enteras, así que la tarjeta funciona sin conexión y no depende de ninguna web. La persona apunta con la cámara, ve la ficha del contacto y la guarda con un toque.",
+          "La otra cara: hay más datos que en un enlace, así que el código es más denso. En una pegatina pequeña puede no leerse: una vCard conviene imprimirla más grande que un código normal.",
+        ],
+      },
+      {
+        heading: "El conjunto mínimo de campos",
+        paragraphs: [
+          "Mínimo útil: nombre (FN), empresa (ORG) y una vía de contacto: teléfono (TEL) o correo (EMAIL). Con eso el contacto se guarda y se reconoce.",
+          "Lo demás es opcional: puesto (TITLE), sitio (URL), dirección (ADR), nota (NOTE). Más campos, código más largo: diez líneas sobre logros mejor en papel.",
+          "El formato exige BEGIN:VCARD en la primera línea y END:VCARD en la última. Sin ellas el móvil no sabe que es una tarjeta y muestra texto plano.",
+        ],
+      },
+      {
+        heading: "Por qué se rompe el cirílico",
+        paragraphs: [
+          "vCard 2.1 no supone UTF-8 por defecto y algunos móviles antiguos leen las letras rusas como basura. vCard 3.0 ya espera UTF-8, así que los dispositivos modernos la leen bien.",
+          "Los campos tienen caracteres de servicio: el punto y coma separa partes del nombre, la coma separa elementos de una lista, la barra invertida escapa. Sin escapar, el móvil corta el valor: una empresa «Ivanov; socios» se convierte en dos.",
+          "Por eso conviene probar los valores largos en un móvil real: iPhone y Android. Es más rápido que descubrir en la tirada por qué el lector muestra medio nombre.",
+        ],
+      },
+      {
+        heading: "Imprimir y comprobar",
+        paragraphs: [
+          "Tamaño como el de un código con enlace largo: desde tres centímetros, y más si hay muchos campos. Una tarjeta rara vez se lee de lejos: importan más el contraste y la nitidez.",
+          "Comprueba en dos móviles de sistemas distintos: uno muestra vista previa del contacto, otro puede abrir texto. Es normal, pero asegúrate de que están todos los campos.",
+          "Y deja texto legible en el papel: nombre, teléfono, correo. El código acelera el guardado, pero si la cámara falla hay que saber a quién llamar.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿En qué se diferencia una vCard de un enlace a una web?",
+        a: "Un enlace abre una página y necesita internet. Una vCard guarda el contacto dentro del código y funciona sin conexión, a cambio de un código más denso.",
+      },
+      {
+        q: "¿Se puede poner una foto en la vCard?",
+        a: "Técnicamente sí, pero el código crece mucho y deja de leerse en papel. Para una foto, mejor un enlace al perfil o a una página de contacto.",
+      },
+      {
+        q: "¿Cuántos campos caben?",
+        a: "Cuantos más campos, más denso el código y más grande hay que imprimirlo. Límite práctico: nombre, empresa, puesto, dos teléfonos, correo y sitio.",
+      },
+      {
+        q: "¿Por qué mi móvil no ofrece guardar el contacto?",
+        a: "Lo más probable es que la estructura esté rota: falta BEGIN:VCARD o END:VCARD, no se escaparon los puntos y comas, o se usó un formato antiguo con codificación que el aparato no entiende.",
+      },
+    ],
+    cta: "Crear una vCard QR",
+    ctaHref: "/?type=contact",
+  },
 ];
 
 export const es: LandingBundle = { chrome, pages };

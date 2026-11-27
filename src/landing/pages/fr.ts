@@ -598,6 +598,72 @@ const pages: LandingPage[] = [
     cta: "Créer un code-barres",
     ctaHref: "/barcode",
   },
+  {
+    slug: "qr-kod-vizitka",
+    title: "Carte de visite en QR : vCard sans erreurs",
+    description:
+      "Comment mettre une carte de visite dans un QR : quels champs garder, pourquoi le cyrillique casse, vCard 2.1 contre 3.0 et comment tester avant un tirage.",
+    h1: "Carte de visite en QR : vCard sans erreurs",
+    lede: "Ce code ne contient pas un lien mais la carte elle-même : nom, société, téléphone. Le téléphone la lit et propose d'enregistrer le contact, sans saisie et sans internet.",
+    demo: {
+      value: "BEGIN:VCARD\nVERSION:3.0\nFN:Alexey Maletskiy\nORG:Qrix\nTEL:+7 999 000-00-00\nEND:VCARD",
+      label: "vCard : quelques lignes de texte que le téléphone transforme en contact",
+    },
+    sections: [
+      {
+        heading: "Ce qu'est vCard et pourquoi elle est dans le code",
+        paragraphs: [
+          "vCard est un format de carte de visite en texte, vieux de plus de vingt ans. Il prévoit des champs pour le nom, la société, la fonction, les téléphones, l'e-mail, l'adresse et une note. Téléphones et messageries le comprennent sans application.",
+          "Le code stocke ces lignes entièrement : la carte fonctionne hors ligne et ne dépend d'aucun site. On vise avec la caméra, la fiche de contact apparaît, on l'enregistre d'un geste.",
+          "Contrepartie : il y a plus de données que dans un lien, donc le code est plus dense. Sur une petite étiquette il peut ne pas se lire — une vCard se imprime plus grand qu'un code ordinaire.",
+        ],
+      },
+      {
+        heading: "Le jeu minimal de champs",
+        paragraphs: [
+          "Minimum viable : nom (FN), société (ORG) et un moyen de contact — téléphone (TEL) ou e-mail (EMAIL). Cela suffit pour que le contact s'enregistre et reste reconnaissable.",
+          "Le reste est optionnel : fonction (TITLE), site (URL), adresse (ADR), note (NOTE). Plus de champs, code plus long : dix lignes de réussites sont mieux sur le papier.",
+          "Le format exige BEGIN:VCARD en première ligne et END:VCARD en dernière. Sans elles, le téléphone ne sait pas que c'est une carte et affiche du texte brut.",
+        ],
+      },
+      {
+        heading: "Pourquoi le cyrillique casse",
+        paragraphs: [
+          "vCard 2.1 ne suppose pas l'UTF-8 par défaut, et certains téléphones anciens lisent les lettres russes comme des déchets. vCard 3.0 attend l'UTF-8, les appareils modernes la lisent correctement.",
+          "Les champs contiennent des caractères de service : le point-virgule sépare les parties d'un nom, la virgule les éléments d'une liste, l'antislash échappe. Sans échappement, le téléphone coupe la valeur — une société « Ivanov; associés » devient deux.",
+          "Testez donc les valeurs longues sur un vrai téléphone : iPhone et Android. C'est plus rapide que de découvrir sur un tirage pourquoi le scanner affiche la moitié du nom.",
+        ],
+      },
+      {
+        heading: "Imprimer et vérifier",
+        paragraphs: [
+          "Taille comparable à un code avec un lien long : à partir de trois centimètres, davantage s'il y a beaucoup de champs. Une carte se lit rarement de loin : le contraste et la netteté comptent plus que la taille.",
+          "Vérifiez sur deux téléphones de systèmes différents : l'un montre un aperçu du contact, l'autre peut ouvrir du texte. C'est normal, mais assurez-vous que tous les champs sont là.",
+          "Et gardez du texte lisible sur le papier : nom, téléphone, e-mail. Le code accélère l'enregistrement, mais si la caméra échoue, il faut savoir qui appeler.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Quelle différence entre vCard et lien vers un site ?",
+        a: "Un lien ouvre une page et exige internet. Une vCard garde le contact dans le code et fonctionne hors ligne, au prix d'un code plus dense.",
+      },
+      {
+        q: "Peut-on mettre une photo dans une vCard ?",
+        a: "Techniquement oui, mais le code gonfle et ne se lit plus sur papier. Pour une photo, préférez un lien vers un profil ou une page de contact.",
+      },
+      {
+        q: "Combien de champs tiennent ?",
+        a: "Plus il y a de champs, plus le code est dense et doit être imprimé grand. Limite pratique : nom, société, fonction, deux téléphones, e-mail et site.",
+      },
+      {
+        q: "Pourquoi mon téléphone ne propose pas d'enregistrer le contact ?",
+        a: "La structure est probablement cassée : BEGIN:VCARD ou END:VCARD manquant, points-virgules non échappés, ou ancien format avec un encodage incompris.",
+      },
+    ],
+    cta: "Créer une vCard QR",
+    ctaHref: "/?type=contact",
+  },
 ];
 
 export const fr: LandingBundle = { chrome, pages };
