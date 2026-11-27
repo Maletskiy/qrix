@@ -1,4 +1,4 @@
-import type { LandingBundle } from "../types";
+import type { LandingBundle, LandingPage } from "../types";
 
 const chrome = {
   htmlLang: "fr",
@@ -18,7 +18,7 @@ const chrome = {
   footerAuthor: "Qrix — générateur de QR codes",
 };
 
-const pages = [
+const pages: LandingPage[] = [
   {
     slug: "qr-code-wifi",
     title: "QR code Wi-Fi : vos invités se connectent seuls",
@@ -463,6 +463,74 @@ const pages = [
     ],
     cta: "Créer son code",
     ctaHref: "/",
+  },
+  {
+    slug: "tipy-shtrih-kodov",
+    group: "barcode",
+    title: "Types de codes-barres : EAN, Code 128, ITF et usages",
+    description:
+      "Les codes-barres linéaires à connaître : EAN-13 et UPC pour la vente, Code 128 et Code 39 pour l'entrepôt, ITF-14 pour les cartons, plus quelques formats spéciaux.",
+    h1: "Types de codes-barres : EAN, Code 128, ITF et usages",
+    lede: "Le code-barres n'est pas une norme mais une dizaine. Le format décide des caractères possibles, du volume de données et du fait qu'une caisse ordinaire saura le lire.",
+    demo: {
+      value: "460123456789",
+      kind: "barcode",
+      format: "EAN13",
+      label: "EAN-13 : douze chiffres et la clé de contrôle calculée par l'encodeur",
+    },
+    sections: [
+      {
+        heading: "Pourquoi autant de formats",
+        paragraphs: [
+          "Un code linéaire stocke les données dans la largeur des barres : plus il y a de caractères, plus le code est long. Chaque format a donc son alphabet et son métier : un numéro d'article à treize chiffres n'est pas un numéro de série avec lettres et tirets.",
+          "Les formats diffèrent sur trois points : le jeu de caractères (chiffres seuls ou ASCII complet), la détection d'erreur (clé de contrôle obligatoire ou non) et la densité. Plus le code est dense, plus les barres sont fines et plus l'impression doit être précise.",
+        ],
+      },
+      {
+        heading: "Codes de vente : EAN-13, EAN-8, UPC-A",
+        paragraphs: [
+          "EAN-13 est la norme du commerce partout sauf aux États-Unis et au Canada, où règne UPC-A. Ses treize chiffres se répartissent en préfixe de pays ou d'enregistrement, numéro de fabricant et numéro d'article ; le dernier chiffre est une clé calculée à partir des douze premiers.",
+          "EAN-8 existe là où l'emballage manque de place : petites boîtes, sticks, cosmétiques. UPC-A reprend l'idée avec douze chiffres pour le marché américain ; les lecteurs modernes lisent les deux, mais une caisse américaine attend UPC.",
+          "À retenir : le code-barres ne contient pas le prix. Il encode un identifiant, et la caisse cherche le prix dans sa base. On ne « change pas le prix dans le code » — et ce n'est pas nécessaire.",
+        ],
+      },
+      {
+        heading: "Entrepôt et logistique : Code 128, Code 39, ITF-14",
+        paragraphs: [
+          "Code 128 est le plus compact des formats courants : il encode tout l'ASCII, minuscules et caractères de contrôle compris, ce qui en fait le choix des numéros de série, adresses et références internes. Somme de contrôle obligatoire, longueur variable.",
+          "Code 39 est ancien et très tolérant à la qualité d'impression : majuscules, chiffres et quelques symboles seulement, mais il se lit même sur une imprimante bon marché et se vérifie à l'œil. On le voit souvent sur les étiquettes d'inventaire.",
+          "ITF-14 est le code du carton : quatorze chiffres, barres larges, conçu pour la lecture à distance et les conditions sales. Il ne sert jamais en caisse — c'est le niveau de l'emballage et de l'entrepôt.",
+        ],
+      },
+      {
+        heading: "Formats spéciaux",
+        paragraphs: [
+          "Codabar apparaît dans les bibliothèques, les banques du sang et les anciens systèmes : chiffres et quelques symboles, structure très simple. Code 93 est un parent plus dense du Code 39, présent dans l'industrie.",
+          "MSI sert à l'inventaire dans certains secteurs, chiffres uniquement. Pharmacode est réservé à l'emballage pharmaceutique : petit code numérique lu non par les caisses mais par les lignes de production.",
+          "La règle courte : un produit vendu en magasin prend EAN-13 ou UPC selon le pays. Un suivi interne prend Code 128 ou Code 39. Des cartons sur palette prennent ITF-14. Le reste existe parce qu'un système précis l'exige.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Quelle différence entre EAN-13 et UPC-A ?",
+        a: "EAN-13 compte treize chiffres et sert de norme internationale. UPC-A en compte douze pour les États-Unis et le Canada. Les lecteurs lisent les deux, mais le système de caisse peut attendre un format précis.",
+      },
+      {
+        q: "Faut-il GS1 pour imprimer des codes-barres ?",
+        a: "Vendre en magasin exige un GTIN, délivré par GS1. Pour un suivi interne, un entrepôt ou un inventaire, vous pouvez imprimer vos propres codes — ils ne seront simplement pas uniques à l'échelle mondiale.",
+      },
+      {
+        q: "Pourquoi mon code-barres n'est-il pas lu ?",
+        a: "Le plus souvent : contraste, taille et zone de silence — les marges doivent rester blanches. Les barres ne doivent pas non plus être étirées de façon irrégulière : les proportions du format comptent.",
+      },
+      {
+        q: "Peut-on imprimer des codes-barres chez soi ?",
+        a: "Oui, une imprimante laser à 300 dpi suffit pour Code 128 et Code 39. Pour EAN-13, il faut une taille plus grande et une vérification au lecteur : les codes de vente sont sensibles à la géométrie.",
+      },
+    ],
+    cta: "Créer un code-barres",
+    ctaHref: "/barcode",
   },
 ];
 

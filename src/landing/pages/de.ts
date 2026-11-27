@@ -1,4 +1,4 @@
-import type { LandingBundle } from "../types";
+import type { LandingBundle, LandingPage } from "../types";
 
 const chrome = {
   htmlLang: "de",
@@ -18,7 +18,7 @@ const chrome = {
   footerAuthor: "Qrix — QR-Code-Generator",
 };
 
-const pages = [
+const pages: LandingPage[] = [
   {
     slug: "wlan-qr-code",
     title: "WLAN-QR-Code: Gäste verbinden sich selbst",
@@ -463,6 +463,74 @@ const pages = [
     ],
     cta: "Eigenen Code erstellen",
     ctaHref: "/",
+  },
+  {
+    slug: "tipy-shtrih-kodov",
+    group: "barcode",
+    title: "Barcode-Typen: EAN, Code 128, ITF und wo sie passen",
+    description:
+      "Die wichtigen linearen Barcodes und ihre Unterschiede: EAN-13 und UPC für den Handel, Code 128 und Code 39 fürs Lager, ITF-14 für Kartons und einige Spezialformate.",
+    h1: "Barcode-Typen: EAN, Code 128, ITF und wo sie passen",
+    lede: "Der Barcode ist kein Standard, sondern ein Dutzend. Das Format entscheidet, welche Zeichen möglich sind, wie viel hineinpasst und ob eine gewöhnliche Kasse ihn liest.",
+    demo: {
+      value: "460123456789",
+      kind: "barcode",
+      format: "EAN13",
+      label: "EAN-13: zwölf Ziffern plus Prüfziffer, die der Encoder berechnet",
+    },
+    sections: [
+      {
+        heading: "Warum es so viele Formate gibt",
+        paragraphs: [
+          "Ein linearer Code speichert Daten in der Breite seiner Striche: je mehr Zeichen, desto länger der Code. Jedes Format hat also sein Alphabet und seine Aufgabe: eine dreizehnstellige Artikelnummer ist etwas anderes als eine Seriennummer mit Buchstaben und Bindestrichen.",
+          "Formate unterscheiden sich in drei Punkten: Zeichensatz (nur Ziffern oder ganzes ASCII), Fehlererkennung (Pflicht-Prüfziffer oder nicht) und Dichte. Je dichter der Code, desto feiner die Striche und desto höher die Anforderungen an den Druck.",
+        ],
+      },
+      {
+        heading: "Handelscodes: EAN-13, EAN-8, UPC-A",
+        paragraphs: [
+          "EAN-13 ist der Handelsstandard fast überall außer in USA und Kanada, wo UPC-A gilt. Die dreizehn Ziffern teilen sich in eine Länder- oder Registrierungskennung, eine Herstellernummer und eine Artikelnummer; die letzte Ziffer ist eine Prüfziffer aus den ersten zwölf.",
+          "EAN-8 gibt es, wo die Verpackung keinen Platz lässt: kleine Schachteln, Sticks, Kosmetik. UPC-A ist dieselbe Idee mit zwölf Ziffern für den US-Markt; moderne Scanner lesen beides, eine US-Kasse erwartet aber UPC.",
+          "Wichtig: Der Barcode enthält keinen Preis. Er kodiert nur eine Kennung, den Preis holt die Kasse aus ihrer Datenbank. Einen Preis „im Barcode ändern“ geht nicht — und ist auch nicht nötig.",
+        ],
+      },
+      {
+        heading: "Lager und Logistik: Code 128, Code 39, ITF-14",
+        paragraphs: [
+          "Code 128 ist der kompakteste der gängigen Formate: Er kodiert das ganze ASCII inklusive Kleinbuchstaben und Steuerzeichen und ist damit die Wahl für Seriennummern, Adressen und interne Artikelnummern. Pflicht-Prüfsumme, variable Länge.",
+          "Code 39 ist alt und sehr tolerant gegenüber der Druckqualität: nur Großbuchstaben, Ziffern und wenige Zeichen, dafür lesbar auch von einem billigen Drucker und leicht mit dem Auge prüfbar. Man sieht ihn oft auf Inventaretiketten.",
+          "ITF-14 ist der Kartoncode: vierzehn Ziffern, breite Striche, gebaut für das Lesen aus der Distanz und in schmutziger Umgebung. An der Kasse taucht er nie auf — er lebt auf Verpackungs- und Lagerebene.",
+        ],
+      },
+      {
+        heading: "Spezialformate",
+        paragraphs: [
+          "Codabar findet sich in Bibliotheken, Blutbanken und älteren Erfassungssystemen: Ziffern und wenige Zeichen, sehr einfache Struktur. Code 93 ist ein dichterer Verwandter von Code 39, anzutreffen in der Industrie.",
+          "MSI dient in manchen Branchen der Inventur, nur Ziffern. Pharmacode ist für Apothekenverpackungen gedacht: ein kleiner numerischer Code, gelesen nicht von Kassen, sondern von pharmazeutischen Linien.",
+          "Die kurze Regel: Handelsware bekommt EAN-13 oder UPC je nach Land. Interne Verfolgung bekommt Code 128 oder Code 39. Kartons auf der Palette bekommen ITF-14. Alles andere existiert, weil ein bestimmtes System es verlangt.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Worin unterscheiden sich EAN-13 und UPC-A?",
+        a: "EAN-13 hat dreizehn Ziffern und ist der internationale Handelsstandard. UPC-A hat zwölf und gilt in USA und Kanada. Scanner lesen beides, ein Kassensystem kann aber ein bestimmtes Format erwarten.",
+      },
+      {
+        q: "Braucht man GS1, um Barcodes zu drucken?",
+        a: "Für den Verkauf im Handel braucht es eine GTIN, die GS1 vergibt. Für interne Verfolgung, Lager oder Inventur können Sie eigene Codes frei drucken — sie sind nur nicht weltweit eindeutig.",
+      },
+      {
+        q: "Warum liest der Scanner meinen Barcode nicht?",
+        a: "Meist sind Kontrast, Größe und Ruhezone schuld: Die Ränder müssen weiß bleiben. Außerdem dürfen die Striche nicht ungleichmäßig gestreckt werden — die Proportionen des Formats zählen.",
+      },
+      {
+        q: "Kann man Barcodes zu Hause drucken?",
+        a: "Ja, ein Laserdrucker mit 300 dpi reicht für Code 128 und Code 39. EAN-13 braucht mehr Größe und eine Prüfung mit dem Scanner: Handelscodes reagieren empfindlich auf Geometrie.",
+      },
+    ],
+    cta: "Barcode erstellen",
+    ctaHref: "/barcode",
   },
 ];
 

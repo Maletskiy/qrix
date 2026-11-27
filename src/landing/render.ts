@@ -176,11 +176,12 @@ function crumbs(
   chrome: LandingBundle["chrome"],
   hub: string,
   current: string,
-  showHub: boolean
+  showHub: boolean,
+  hubLabel?: string
 ): string {
   const hubItem = showHub
     ? `\n      <span class="crumbs__sep" aria-hidden="true">·</span>\n      <a href="${hub}">${esc(
-        chrome.hubTitle
+        hubLabel ?? chrome.hubTitle
       )}</a>`
     : "";
   return `<nav class="crumbs" aria-label="Breadcrumb">
@@ -340,7 +341,13 @@ ${section.paragraphs.map((text) => `          <p>${esc(text)}</p>`).join("\n")}
   ${bar({ lang, bundles, urls })}
 
   <div class="wrap">
-    ${crumbs(chrome, hub, page.title, true)}
+    ${crumbs(
+      chrome,
+      hub,
+      page.title,
+      true,
+      page.group === "barcode" ? chrome.groupBarcode : chrome.hubTitle
+    )}
 
     <main id="main">
       <div class="layout">

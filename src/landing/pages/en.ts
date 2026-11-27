@@ -1,4 +1,4 @@
-import type { LandingBundle } from "../types";
+import type { LandingBundle, LandingPage } from "../types";
 
 const chrome = {
   htmlLang: "en",
@@ -18,7 +18,7 @@ const chrome = {
   footerAuthor: "Qrix — QR code generator",
 };
 
-const pages = [
+const pages: LandingPage[] = [
   {
     slug: "wifi-qr",
     title: "Wi-Fi QR code: guests connect themselves",
@@ -463,6 +463,74 @@ const pages = [
     ],
     cta: "Build your code",
     ctaHref: "/",
+  },
+  {
+    slug: "tipy-shtrih-kodov",
+    group: "barcode",
+    title: "Barcode types: EAN, Code 128, ITF and where each fits",
+    description:
+      "The linear barcodes worth knowing and how they differ: retail EAN-13 and UPC, warehouse Code 128 and Code 39, carton ITF-14 and a few special formats.",
+    h1: "Barcode types: EAN, Code 128, ITF and where each fits",
+    lede: "A barcode is not one standard but a dozen. The format decides which characters you can encode, how much data fits and whether an ordinary till will read it.",
+    demo: {
+      value: "460123456789",
+      kind: "barcode",
+      format: "EAN13",
+      label: "EAN-13: twelve digits plus the check digit the encoder calculates",
+    },
+    sections: [
+      {
+        heading: "Why there are so many formats",
+        paragraphs: [
+          "A linear code stores data in the width of its bars: the more characters, the longer the code. So each format has its own alphabet and its own job: a thirteen-digit product number is one thing, a serial number with letters and dashes another.",
+          "Formats differ in three ways: the character set (digits only or full ASCII), how errors are caught (a mandatory check digit or none) and density. The denser the code, the thinner the bars and the higher the demands on printing.",
+        ],
+      },
+      {
+        heading: "Retail codes: EAN-13, EAN-8, UPC-A",
+        paragraphs: [
+          "EAN-13 is the retail standard almost everywhere except the US and Canada, where UPC-A rules. Its thirteen digits split into a prefix for country or registration, a manufacturer number and an item number, and the last digit is a check digit computed from the first twelve.",
+          "EAN-8 exists where packaging has no room: small boxes, sticks, cosmetics. UPC-A is the same idea with twelve digits for the American market; modern scanners read both, but a US till expects UPC.",
+          "Important: the barcode does not contain a price. It encodes only an identifier, and the till looks the price up in its own database. You cannot \"change the price in the barcode\" — and you do not need to.",
+        ],
+      },
+      {
+        heading: "Warehouse and logistics: Code 128, Code 39, ITF-14",
+        paragraphs: [
+          "Code 128 is the most compact of the common formats: it encodes all of ASCII, including lowercase and control characters, which makes it the choice for serial numbers, addresses and internal SKUs. It has a mandatory checksum and variable length.",
+          "Code 39 is old and very forgiving of print quality: uppercase letters, digits and a few symbols only, but it reads even from a cheap printer and is easy to check by eye. You often see it on inventory labels.",
+          "ITF-14 is the carton code: fourteen digits, wide bars, built for reading at a distance and in dirty conditions. It is never used at the point of sale — it lives at the packaging and warehouse level.",
+        ],
+      },
+      {
+        heading: "Special formats",
+        paragraphs: [
+          "Codabar shows up in libraries, blood banks and older record systems: digits and a few symbols, a very simple structure. Code 93 is a denser relative of Code 39, found in industry.",
+          "MSI serves warehouses and inventory in some sectors, digits only. Pharmacode is for pharmacy packaging: a small numeric code read not by tills but by pharmaceutical lines.",
+          "The short rule: retail goods get EAN-13 or UPC depending on the country. Internal tracking gets Code 128 or Code 39. Cartons on a pallet get ITF-14. Everything else exists because a specific system demands it.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "What is the difference between EAN-13 and UPC-A?",
+        a: "EAN-13 has thirteen digits and is the international retail standard. UPC-A has twelve and serves the US and Canada. Scanners read both, but a retail system may expect one specific format.",
+      },
+      {
+        q: "Do I need GS1 to print barcodes?",
+        a: "Selling in retail requires a GTIN, and GS1 issues it. For internal tracking, a warehouse or inventory you can print your own codes freely — they just will not be globally unique.",
+      },
+      {
+        q: "Why will the scanner not read my barcode?",
+        a: "Most often contrast, size and the quiet zone are to blame: the margins must stay white. Bars also cannot be stretched unevenly — the format's proportions matter.",
+      },
+      {
+        q: "Can I print barcodes at home?",
+        a: "Yes, a 300 dpi laser printer is fine for Code 128 and Code 39. EAN-13 needs a larger size and a scanner check: retail codes are sensitive to geometry.",
+      },
+    ],
+    cta: "Create a barcode",
+    ctaHref: "/barcode",
   },
 ];
 
