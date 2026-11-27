@@ -72,22 +72,96 @@ const BASE_SIZE = 330;
 /** Предел, дальше которого слово упирается в поля кадра. */
 const MAX_WIDTH_RATIO = 0.86;
 
-function fitSize(font: opentype.Font, text: string): number {
-  const box = font.getPath(text, 0, 0, BASE_SIZE).getBoundingBox();
-  const width = box.x2 - box.x1;
-  const limit = W * MAX_WIDTH_RATIO;
-  return width > limit ? Math.round((BASE_SIZE * limit) / width) : BASE_SIZE;
+/**
+ * Слово раскладывается на отдельные глифы со своими позициями.
+ *
+ * Причина: на некоторых сочетаниях букв (например, «vCa») opentype.js
+ * выдаёт в контуре координату NaN, и рендерер молча обрывает путь — хвост
+ * слова пропадает. `getPaths` возвращает каждый глиф отдельно и с верной
+ * позицией; если в контуре всё-таки есть NaN, буква рисуется из своего
+ * чистого контура со сдвигом.
+ */
+type GlyphPart = { d: string; dx: number; dy: number };
+
+/** Межбуквенный просвет: на сетке 16 px буквы иначе слипаются. */
+const TRACKING = 0.045;
+
+function layoutWord(
+  font: opentype.Font,
+  text: string,
+  size: number
+): { parts: GlyphPart[]; width: number; minX: number; top: number; bottom: number } {
+  const glyphs = font.stringToGlyphs(text);
+  const paths = font.getPaths(text, 0, 0, size);
+  const track = Math.round(size * TRACKING);
+
+  const parts: GlyphPart[] = [];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+
+  paths.forEach((path, i) => {
+    const box = path.getBoundingBox();
+    const shift = i * track;
+    minX = Math.min(minX, box.x1 + shift);
+    maxX = Math.max(maxX, box.x2 + shift);
+    top = Math.min(top, box.y1);
+    bottom = Math.max(bottom, box.y2);
+
+    let d = path.toPathData(2);
+    if (d.includes("NaN")) {
+      // свой контур буквы чистый: ставим его на место глифа в слове
+      const solo = glyphs[i].getPath(0, 0, size);
+      const soloBox = solo.getBoundingBox();
+      d = solo.toPathData(2);
+      parts.push({ d, dx: shift + box.x1 - soloBox.x1, dy: box.y1 - soloBox.y1 });
+      return;
+    }
+
+    parts.push({ d, dx: shift, dy: 0 });
+  });
+
+  return {
+    parts,
+    width: isFinite(minX) ? maxX - minX : 0,
+    minX: isFinite(minX) ? minX : 0,
+    top: isFinite(top) ? top : 0,
+    bottom: isFinite(bottom) ? bottom : size,
+  };
 }
 
-/** Путь слова, вписанный в кадр по центру. */
-function wordPath(font: opentype.Font, text: string, size: number): string {
-  const path = font.getPath(text, 0, 0, size);
-  const box = path.getBoundingBox();
-  const dx = (W - (box.x2 - box.x1)) / 2 - box.x1;
-  const dy = (H - (box.y2 - box.y1)) / 2 - box.y1;
+function fitSize(font: opentype.Font, text: string): number {
+  const { width } = layoutWord(font, text, BASE_SIZE);
+  const limit = W * MAX_WIDTH_RATIO;
+  return width > 0 && width > limit ? Math.round((BASE_SIZE * limit) / width) : BASE_SIZE;
+}
 
-  // обводка той же краской утолщает буквы до плотности Medium
-  return `<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})"><path d="${path.toPathData(2)}" stroke="#fff" stroke-width="${STROKE}" stroke-linejoin="round"/></g>`;
+/** Слово, вписанное в кадр по центру; каждая буква — отдельный путь. */
+function wordPath(font: opentype.Font, text: string, size: number): string {
+  const { parts, width, minX, top, bottom } = layoutWord(font, text, size);
+  const [first] = parts;
+  void first;
+
+  const paths = parts
+    .map(
+      (part) =>
+        `<path d="${part.d}"${
+          part.dx || part.dy
+            ? ` transform="translate(${part.dx.toFixed(2)} ${part.dy.toFixed(2)})"`
+            : ""
+        } stroke="#fff" stroke-width="${STROKE}" stroke-linejoin="round"/>`
+    )
+    .join("");
+
+  return `<g transform="translate(${((W - width) / 2 - minX).toFixed(2)} ${SOLO_Y(
+    top,
+    bottom
+  )})">${paths}</g>`;
+}
+
+function SOLO_Y(top: number, bottom: number): string {
+  return ((H - (bottom - top)) / 2 - top).toFixed(2);
 }
 
 /** Растеризует слово и читает центр каждой ячейки сетки. */
