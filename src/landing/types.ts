@@ -10,10 +10,17 @@ export type Lang = "ru" | "en" | "fr" | "de" | "es";
 
 /** Что именно зашито в демонстрационный код — показываем честно, строкой. */
 export type LandingDemo = {
-  /** Техническое содержимое кода. Из него же строится настоящий QR. */
+  /** Техническое содержимое кода. Из него же строится настоящий код. */
   value: string;
   /** Подпись под строкой: что это за данные человеческим языком. */
   label: string;
+  /**
+   * Чем показывать демо: QR-кодом (по умолчанию) или линейным штрихкодом.
+   * У статей про штрихкоды QR в карточке был бы неправдой.
+   */
+  kind?: "qr" | "barcode";
+  /** Формат штрихкода, если kind === "barcode". */
+  format?: string;
 };
 
 export type LandingSection = {
@@ -29,6 +36,8 @@ export type LandingFaq = {
 export type LandingPage = {
   /** Адрес внутри языка: /ru/<slug>/ */
   slug: string;
+  /** Раздел на странице-списке: QR-коды или штрихкоды. */
+  group?: "qr" | "barcode";
   /** <title> — до 60 символов, иначе поиск обрежет */
   title: string;
   /** meta description — 120-160 символов */
@@ -61,6 +70,9 @@ export type LandingChrome = {
   hubTitle: string;
   /** Подзаголовок списка гайдов */
   hubLede: string;
+  /** Заголовки групп на странице-списке: QR-коды и штрихкоды */
+  groupQr: string;
+  groupBarcode: string;
   footerNote: string;
   breadcrumbHome: string;
   langSwitchLabel: string;
@@ -74,7 +86,7 @@ export type LandingBundle = {
 };
 
 /** Тема гайда: от неё зависит графика обложки. */
-export type CoverKind = "wifi" | "logo" | "bitcoin" | "svg";
+export type CoverKind = "wifi" | "logo" | "bitcoin" | "svg" | "history";
 
 /** Порядок тем совпадает с порядком страниц в каждом языке. */
-export const COVER_KINDS: CoverKind[] = ["wifi", "logo", "bitcoin", "svg"];
+export const COVER_KINDS: CoverKind[] = ["wifi", "logo", "bitcoin", "svg", "history"];

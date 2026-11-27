@@ -708,3 +708,37 @@ code {
     transform: none;
   }
 }
+
+/* ---------- группы в списке гайдов ---------- */
+
+.guides__group + .guides__group {
+  margin-top: 40px;
+}
+
+.guides__group-title {
+  margin: 32px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b8f86;
+}
+
+.guides__group .guides__list {
+  margin-top: 12px;
+}
+
+/* карточка демо-штрихкода: полосы тянем по ширине */
+.card__qr--barcode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 16px;
+  background: #ffffff;
+}
+
+.card__qr--barcode svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

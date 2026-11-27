@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { BUNDLES, LANGS, PAGE_COUNT, SITE } from "../src/landing";
 import { renderHub, renderPage } from "../src/landing/render";
+import { renderBarcodeSvg } from "../src/landing/barcode-svg";
 import { COVER_KINDS } from "../src/landing/types";
 import { encodeMatrix } from "../src/lib/qr";
 import { renderSvg } from "../src/lib/render";
@@ -118,7 +119,10 @@ async function main(): Promise<void> {
         lang,
         bundles: BUNDLES,
         site: SITE,
-        qrSvg: makeQr(page.demo.value, index),
+        qrSvg:
+          page.demo.kind === "barcode"
+            ? renderBarcodeSvg(page.demo.format ?? "CODE128", page.demo.value)
+            : makeQr(page.demo.value, index),
       });
       write(join(lang, page.slug, "index.html"), html);
 

@@ -10,6 +10,8 @@ const chrome = {
   guidesTitle: "Otras guías",
   hubTitle: "Guías de códigos QR",
   hubLede: "Guías prácticas: Wi-Fi para invitados, logo dentro del código, pago en Bitcoin y vectorial para impresión.",
+  groupQr: "Códigos QR",
+  groupBarcode: "Códigos de barras",
   footerNote: "Los códigos se generan enteramente en el navegador: las direcciones, las contraseñas y los importes no se envían a ninguna parte.",
   breadcrumbHome: "Generador de códigos QR",
   langSwitchLabel: "Idioma de la página",
@@ -263,6 +265,71 @@ const pages = [
       },
     ],
     cta: "Descargar el código en SVG",
+    ctaHref: "/",
+  },
+  {
+    slug: "istoriya-qr-kodov",
+    title: "Historia del código QR: del almacén de piezas al menú del café",
+    description:
+      "Cómo Denso Wave inventó el código QR en 1994: por qué lo necesitaban las fábricas, qué tiene que ver el juego de go y por qué se extendió tan rápido.",
+    h1: "Historia del código QR: del almacén de piezas al menú del café",
+    lede: "El código QR no se inventó para la publicidad. Nació en una fábrica para leer piezas en la cadena más rápido — y treinta años después acabó en las mesas de los cafés.",
+    demo: {
+      value: "Quick Response - Denso Wave, 1994",
+      label: "La primera línea que merecía ir dentro de un código",
+    },
+    sections: [
+      {
+        heading: "El problema que lo puso en marcha",
+        paragraphs: [
+          "A principios de los noventa, las piezas de Denso —fabricante de componentes para automóviles— llevaban códigos de barras lineales corrientes. Un código contenía poco: una referencia, a veces un lote. El personal de almacén escaneaba varias etiquetas seguidas, y en una cadena cada segundo extra se multiplica por miles de operaciones al día.",
+          "Hacía falta un código con más datos y lectura más rápida, y desde cualquier ángulo: el operario pasa el lector sobre la pieza en vez de apuntar a una franja recta. Un código de barras lineal no puede hacerlo: codifica solo a lo ancho, en una línea.",
+        ],
+      },
+      {
+        heading: "Del tablero de go a una rejilla de módulos",
+        paragraphs: [
+          "El equipo lo dirigía Masahiro Hara. Según su relato, la idea vino del tablero de go: la posición de las piedras en una rejilla se puede codificar con tanta densidad como las casillas blancas y negras. Así, una matriz bidimensional de módulos sustituyó a una fila de barras.",
+          "Para que el código se lea en cualquier posición, se colocaron tres cuadrados de localización en las esquinas: los mismos tres cuadrados con los que una cámara encuentra el código y entiende su giro. El lector se orienta por ellos, así que el código puede estar de lado, al revés o torcido: basta con que se vean las tres marcas.",
+          "El nombre Quick Response —«respuesta rápida»— reflejaba el requisito principal: el código debía reconocerse bastante más rápido que un código de barras. El primer prototipo funcional apareció en 1994.",
+        ],
+      },
+      {
+        heading: "Un estándar que nadie encerró",
+        paragraphs: [
+          "En 1999 el código entró en la norma japonesa JIS X 0510 y en 2000 en la ISO/IEC 18004. La especificación fija versiones de 21×21 a 177×177 módulos, cuatro niveles de corrección de errores y las reglas para codificar texto, dígitos y bytes.",
+          "La corrección de errores es una razón aparte de su éxito. La redundancia va de fábrica: en el nivel H se puede perder hasta el 30 % del área y el mensaje sigue leyéndose. Por eso un logo en el centro, una etiqueta gastada o un reflejo normalmente no matan el código.",
+          "Denso Wave tenía una patente, pero nunca cobró regalías y publicó la especificación. Esa apertura hizo que el QR fuera común: cualquiera podía fabricar lectores y generadores sin pedir permiso.",
+        ],
+      },
+      {
+        heading: "Cómo el código salió de la fábrica",
+        paragraphs: [
+          "El QR se impuso primero en Japón: tarjetas de visita, billetes, envases, y teléfonos con cámara que aprendieron a leerlo antes que en otros sitios. En el resto del mundo siguió siendo exótico mucho tiempo: hacía falta un lector y luego una aplicación aparte.",
+          "El punto de inflexión llegó cuando las cámaras de los móviles empezaron a leerlo solas: en 2017 el escáner apareció dentro de la cámara de iOS 11, y Android ofreció lo mismo con los servicios de Google. Después, la pandemia de 2020 volvió cotidiano el QR: menús, accesos, pagos, tarjetas de embarque.",
+          "El código en sí apenas ha cambiado: lo que cambió es lo de alrededor. Llegaron los códigos dinámicos con un enlace editable tras la impresión y las estadísticas de escaneos. La matriz sigue siendo la misma rejilla que se inventó para un almacén.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Quién inventó el código QR y cuándo?",
+        a: "El equipo de Denso Wave dirigido por Masahiro Hara, en 1994. El encargo era industrial: leer los datos de las piezas en fábrica más rápido y con más fiabilidad.",
+      },
+      {
+        q: "¿Por qué se llama Quick Response?",
+        a: "Literalmente «respuesta rápida»: el código debía sustituir al código de barras, más lento de leer y con menos capacidad.",
+      },
+      {
+        q: "¿El código QR es un estándar abierto?",
+        a: "Sí. La especificación está publicada y fijada en ISO/IEC 18004, y Denso Wave no cobra regalías por la tecnología.",
+      },
+      {
+        q: "¿Es cierto que un código parcialmente tapado se sigue leyendo?",
+        a: "Sí, gracias a la corrección de errores. En el nivel H puede faltar hasta el 30 % del área y el código se lee igual — de ahí los logos en el centro.",
+      },
+    ],
+    cta: "Crear mi código QR",
     ctaHref: "/",
   },
 ];

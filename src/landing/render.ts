@@ -7,7 +7,7 @@
  * генераторе, и он декодируется (проверяется в scripts/check-pages.ts).
  */
 import { COVER_KINDS } from "./types";
-import type { CoverKind, Lang, LandingBundle } from "./types";
+import type { CoverKind, Lang, LandingBundle, LandingPage } from "./types";
 
 export type RenderArgs = {
   index: number;
@@ -197,6 +197,41 @@ function footer(chrome: LandingBundle["chrome"]): string {
     </footer>`;
 }
 
+/** Две группы статей: QR-коды и штрихкоды. Пустая группа не выводится. */
+function groups(
+  site: string,
+  lang: Lang,
+  bundles: Record<Lang, LandingBundle>,
+  chrome: LandingBundle["chrome"]
+): string {
+  const pages = bundles[lang].pages;
+
+  const render = (title: string, filter: (page: LandingPage) => boolean): string => {
+    const items = pages
+      .map((page, index) => ({ page, index }))
+      .filter(({ page }) => filter(page))
+      .map(({ index }) => guideCard(site, lang, bundles, index))
+      .join("\n");
+
+    if (!items) return "";
+    return `      <section class="guides__group">
+        <h2 class="guides__group-title">${esc(title)}</h2>
+        <ul class="guides__list">
+${items}
+        </ul>
+      </section>`;
+  };
+
+  const isQr = (page: LandingPage) => (page.group ?? "qr") === "qr";
+
+  return [
+    render(chrome.groupQr, isQr),
+    render(chrome.groupBarcode, (page) => page.group === "barcode"),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 function guideCards(
   site: string,
   lang: Lang,
@@ -206,15 +241,23 @@ function guideCards(
   return bundles[lang].pages
     .map((page, index) => ({ page, index }))
     .filter(({ index }) => index !== skipIndex)
-    .map(
-      ({ page, index }) =>
-        `          <li><a href="${pageUrl(site, bundles, lang, index)}"><span class="guides__frame"><img src="${coverThumb(
-          kindOf(index)
-        )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><strong><span>${esc(
-          page.title
-        )}</span></strong><span class="guides__note">${esc(short(page.lede, 160))}</span></a></li>`
-    )
+    .map(({ index }) => guideCard(site, lang, bundles, index).trim())
     .join("\n");
+}
+
+/** Карточка одной статьи в списке. */
+function guideCard(
+  site: string,
+  lang: Lang,
+  bundles: Record<Lang, LandingBundle>,
+  index: number
+): string {
+  const page = bundles[lang].pages[index];
+  return `          <li><a href="${pageUrl(site, bundles, lang, index)}"><span class="guides__frame"><img src="${coverThumb(
+    kindOf(index)
+  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><strong><span>${esc(
+    page.title
+  )}</span></strong><span class="guides__note">${esc(short(page.lede, 160))}</span></a></li>`;
 }
 
 /** Одна страница-гайд. */
@@ -308,7 +351,7 @@ ${section.paragraphs.map((text) => `          <p>${esc(text)}</p>`).join("\n")}
 
         <aside class="layout__aside">
           <figure class="card">
-            <div class="card__qr">${qrSvg}</div>
+            <div class="card__qr${page.demo.kind === "barcode" ? " card__qr--barcode" : ""}">${qrSvg}</div>
             <div class="card__meta">
               <span class="card__label">${esc(chrome.demoTitle)}</span>
               <code class="card__value">${esc(page.demo.value)}</code>
@@ -417,9 +460,7 @@ export function renderHub(args: {
         <a class="btn" href="/">${esc(chrome.openApp)}</a>
       </section>
 
-      <ul class="guides__list">
-${guideCards(site, lang, bundles, null)}
-      </ul>
+${groups(site, lang, bundles, chrome)}
     </main>
 
     ${footer(chrome)}

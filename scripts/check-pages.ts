@@ -59,6 +59,13 @@ function decodeSvg(svg: string): string | null {
   return result?.data ?? null;
 }
 
+/** Тринадцатая цифра EAN-13: вес 1 и 3 с конца, затем дополнение до 10. */
+function ean13Check(first12: string): string {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(first12[i]) * (i % 2 === 0 ? 1 : 3);
+  return String((10 - (sum % 10)) % 10);
+}
+
 function attr(html: string, pattern: RegExp): string | null {
   const match = html.match(pattern);
   return match ? match[1] : null;
@@ -131,14 +138,36 @@ function main(): void {
       ok(svg.startsWith("<svg"), where, "не найден SVG кода");
 
       if (svg.startsWith("<svg")) {
-        const decoded = decodeSvg(svg);
-        ok(
-          decoded === page.demo.value,
-          where,
-          decoded === null
-            ? "код не декодируется"
-            : `код декодируется в «${decoded}», ожидалось «${page.demo.value}»`
-        );
+        if (page.demo.kind === "barcode") {
+          // линейный код нечем декодировать офлайн, поэтому проверяем
+          // структуру и контрольную цифру — этого хватает, чтобы поймать
+          // сломанную подпись или пустой формат
+          const bars = (svg.match(/<rect/g) ?? []).length;
+          ok(bars >= 20, where, `в штрихкоде всего ${bars} полос`);
+
+          const text = [...svg.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)]
+            .map((m) => m[1].replace(/<[^>]+>/g, ""))
+            .join("");
+
+          if ((page.demo.format ?? "") === "EAN13") {
+            const digits = page.demo.value.replace(/\D/g, "");
+            ok(digits.length === 12 || digits.length === 13, where, "EAN-13 должен быть из 12–13 цифр");
+            const thirteen = digits.length === 12 ? digits + ean13Check(digits) : digits;
+            ok(ean13Check(thirteen.slice(0, 12)) === thirteen[12], where, "контрольная цифра EAN-13 не сходится");
+            ok(text.includes(thirteen), where, "под полосами нет номера EAN-13");
+          } else {
+            ok(text.includes(page.demo.value), where, "под полосами нет значения");
+          }
+        } else {
+          const decoded = decodeSvg(svg);
+          ok(
+            decoded === page.demo.value,
+            where,
+            decoded === null
+              ? "код не декодируется"
+              : `код декодируется в «${decoded}», ожидалось «${page.demo.value}»`
+          );
+        }
       }
 
       const shown = attr(html, /<code class="card__value">([\s\S]*?)<\/code>/);

@@ -10,6 +10,8 @@ const chrome = {
   guidesTitle: "More guides",
   hubTitle: "QR code guides",
   hubLede: "Practical guides to the codes people actually scan: guest Wi-Fi, a logo inside the code, Bitcoin payments and vector output for print.",
+  groupQr: "QR codes",
+  groupBarcode: "Barcodes",
   footerNote: "Codes are built entirely in your browser — addresses, passwords and amounts never leave your device.",
   breadcrumbHome: "QR code generator",
   langSwitchLabel: "Page language",
@@ -263,6 +265,71 @@ const pages = [
       },
     ],
     cta: "Download the code as SVG",
+    ctaHref: "/",
+  },
+  {
+    slug: "istoriya-qr-kodov",
+    title: "History of the QR code: from a parts warehouse to a café menu",
+    description:
+      "How Denso Wave invented the QR code in 1994: why car factories needed a two-dimensional code, what the game of go had to do with it, and why the standard spread so fast.",
+    h1: "History of the QR code: from a parts warehouse to a café menu",
+    lede: "The QR code was not invented for advertising. It was made in a factory to scan parts on an assembly line faster — and thirty years later it ended up on café tables.",
+    demo: {
+      value: "Quick Response - Denso Wave, 1994",
+      label: "The very first line worth putting into a code",
+    },
+    sections: [
+      {
+        heading: "The problem that started it",
+        paragraphs: [
+          "In the early nineties, parts at Denso — an automotive components maker — carried ordinary linear barcodes. A single code held little: a part number, sometimes a batch. Warehouse staff scanned several labels in a row, and on an assembly line every extra second multiplies by thousands of operations a day.",
+          "They needed a code that holds more data and reads faster, from any angle: a worker sweeps the scanner across a part instead of aiming at a straight stripe. A linear barcode cannot do that — it encodes data only across its width, in one row.",
+        ],
+      },
+      {
+        heading: "From a go board to a grid of modules",
+        paragraphs: [
+          "The team was led by Masahiro Hara. By his account, the idea came from the go board: the positions of stones in a grid can be encoded as densely as black and white cells. That is how a two-dimensional matrix of modules replaced a row of stripes.",
+          "So the code could be read in any position, three square finder patterns went into the corners — the same three squares a camera uses to locate the code and understand its rotation. A reader finds them and knows how the code is turned, so it can lie sideways, upside down or slightly crooked: the three markers only have to be visible.",
+          "The name Quick Response reflected the main requirement: the code had to be recognised noticeably faster than a barcode. The first working prototype appeared in 1994.",
+        ],
+      },
+      {
+        heading: "A standard nobody locked up",
+        paragraphs: [
+          "In 1999 the code entered the Japanese JIS X 0510 standard, and in 2000 the international ISO/IEC 18004. The specification fixes versions from 21×21 to 177×177 modules, four error-correction levels and the rules for encoding text, digits and bytes.",
+          "Error correction is a separate reason for its popularity. Redundancy is built in: at level H up to 30% of the area can be lost and the message still reads. That is why a logo in the centre, a scuffed label or a glare from a lamp usually does not kill the code.",
+          "Denso Wave held a patent but never collected royalties and published the specification. That openness is what made QR common: anyone could build scanners and generators without asking.",
+        ],
+      },
+      {
+        heading: "How the code left the factory",
+        paragraphs: [
+          "QR caught on in Japan first: on business cards, tickets and packaging, while phones with cameras learned to read it earlier than anywhere else. Elsewhere the code stayed exotic for a long time — you needed a scanner, then a separate app.",
+          "The turning point came when smartphone cameras started reading the code on their own: in 2017 the scanner appeared right in the iOS 11 camera, and Android offered the same through Google's services. Then the 2020 pandemic made QR mundane: menus, check-ins, payments, boarding passes.",
+          "The code itself has hardly changed since — what changed is everything around it. Dynamic codes with a link you can edit after printing appeared, along with scan analytics. The matrix is still the same grid invented for a warehouse.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Who invented the QR code, and when?",
+        a: "The Denso Wave team led by Masahiro Hara, in 1994. The task was industrial: read part data at the factory faster and more reliably.",
+      },
+      {
+        q: "Why is it called Quick Response?",
+        a: "Literally a fast response: the code was designed to replace a barcode, which reads slower and holds less data.",
+      },
+      {
+        q: "Is the QR code an open standard?",
+        a: "Yes. The specification is published and fixed in ISO/IEC 18004, and Denso Wave does not collect royalties for the technology.",
+      },
+      {
+        q: "Is it true a code still reads when part of it is covered?",
+        a: "Yes, thanks to error correction. At level H up to 30% of the area can be lost and the code still reads — which is why logos are often placed in the centre.",
+      },
+    ],
+    cta: "Build your own QR code",
     ctaHref: "/",
   },
 ];
