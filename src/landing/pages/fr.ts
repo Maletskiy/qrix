@@ -532,6 +532,72 @@ const pages: LandingPage[] = [
     cta: "Créer un code-barres",
     ctaHref: "/barcode",
   },
+  {
+    slug: "kak-sozdat-shtrih-kod",
+    group: "barcode",
+    title: "Comment créer un code-barres : pas à pas",
+    description:
+      "Du choix du format au test au lecteur : comment créer un code-barres, quelle taille choisir, d'où viennent les données et pourquoi un code ne se lit pas du premier coup.",
+    h1: "Comment créer un code-barres : pas à pas",
+    lede: "Un code-barres se fait en cinq minutes dès qu'on a tranché trois points : le format nécessaire, les données à encoder et le support d'impression.",
+    demo: {
+      value: "QRIX-2026-001",
+      kind: "barcode",
+      format: "CODE128",
+      label: "Code 128 : lettres, chiffres et tirets pour les références internes",
+    },
+    sections: [
+      {
+        heading: "Étape 1. Savoir qui lit le code",
+        paragraphs: [
+          "C'est ce qui décide du format. Si le produit va en magasin, il faut EAN-13 ou UPC-A : une caisse le lit, et sans GTIN délivré par GS1 il sera refusé. Pour un suivi interne — stock, outillage, dossiers — Code 128 ou Code 39 suffisent.",
+          "Si le code vit sur un carton logistique, regardez ITF-14. L'erreur à cette étape coûte le plus cher : des étiquettes se réimpriment, un emballage imprimé au mauvais format non.",
+        ],
+      },
+      {
+        heading: "Étape 2. Rassembler les données",
+        paragraphs: [
+          "Pour EAN-13, treize chiffres : préfixe, numéro de fabricant, numéro d'article et clé de contrôle. Pour un code interne, n'importe quels chiffres conviennent — mais la clé doit être calculée, sinon la caisse refusera le code.",
+          "Code 128 accepte presque tout : référence, numéro de série, adresse d'emplacement. Seule limite, la longueur : plus de caractères, code plus large. Sur une petite étiquette, dix caractères se lisent mieux que trente.",
+        ],
+      },
+      {
+        heading: "Étape 3. Générer et enregistrer",
+        paragraphs: [
+          "Dans Qrix, choisissez le format, saisissez la valeur et vérifiez l'aperçu : les barres doivent porter les mêmes caractères, et la clé doit être ajoutée automatiquement. Enregistrez en SVG pour l'impression, en PNG pour l'écran.",
+          "Le SVG est préférable pour l'imprimerie : il s'agrandit sans flou et l'atelier ne réclamera pas de vectoriel. En PNG, prenez de la marge en pixels pour que le code ne devienne pas flou dans une maquette.",
+        ],
+      },
+      {
+        heading: "Étape 4. Imprimer et tester",
+        paragraphs: [
+          "Imprimez sur blanc et ne déformez pas : un code-barres ne se redimensionne pas en largeur indépendamment de la hauteur, les formats n'aiment pas ça. Laissez des marges : la zone de silence doit rester blanche, sinon le lecteur ne trouve pas le début du code.",
+          "Testez avec le lecteur qui servira vraiment : téléphone, douchette, caisse. Si le code ne se lit pas du premier coup, augmentez la hauteur des barres et le contraste, pas la résolution de l'imprimante.",
+          "Enfin, imprimez la valeur lisible sous le code. Si le lecteur tombe en panne, le numéro se saisit à la main — ce qui sauve un inventaire.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Quel format pour un suivi interne ?",
+        a: "Code 128 s'il faut lettres et chiffres, Code 39 si la tolérance d'impression prime. Pour un entrepôt avec de longs numéros, Code 128 est plus compact et plus fiable.",
+      },
+      {
+        q: "Faut-il enregistrer un code-barres ?",
+        a: "Pour vendre en magasin, oui : le GTIN s'obtient auprès de GS1. Pour un usage interne, aucune inscription n'est nécessaire — le code doit seulement être unique dans votre système.",
+      },
+      {
+        q: "Pourquoi mon téléphone ne lit-il pas le code ?",
+        a: "Souvent des reflets, une taille trop petite et l'absence de marges. Augmentez la hauteur des barres, supprimez le brillant et laissez une marge blanche d'au moins dix fois la barre la plus fine.",
+      },
+      {
+        q: "Peut-on imprimer sur une imprimante ordinaire ?",
+        a: "Oui, une laser 300 dpi suffit pour Code 128 et Code 39. Le jet d'encre fonctionne aussi si le papier ne bave pas : les barres fines sont les premières perdues quand l'encre pénètre.",
+      },
+    ],
+    cta: "Créer un code-barres",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const fr: LandingBundle = { chrome, pages };

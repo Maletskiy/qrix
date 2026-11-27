@@ -532,6 +532,72 @@ const pages: LandingPage[] = [
     cta: "Barcode erstellen",
     ctaHref: "/barcode",
   },
+  {
+    slug: "kak-sozdat-shtrih-kod",
+    group: "barcode",
+    title: "Barcode erstellen: Schritt für Schritt",
+    description:
+      "Von der Formatwahl bis zum Test mit dem Scanner: wie man einen Barcode erstellt, welche Größe passt, woher die Daten kommen und warum ein Code nicht auf Anhieb liest.",
+    h1: "Barcode erstellen: Schritt für Schritt",
+    lede: "Ein Barcode ist in fünf Minuten fertig, wenn drei Dinge geklärt sind: welches Format nötig ist, welche Daten hinein sollen und worauf gedruckt wird.",
+    demo: {
+      value: "QRIX-2026-001",
+      kind: "barcode",
+      format: "CODE128",
+      label: "Code 128: Buchstaben, Ziffern und Bindestriche für interne Artikelnummern",
+    },
+    sections: [
+      {
+        heading: "Schritt 1. Klären, wer den Code liest",
+        paragraphs: [
+          "Das entscheidet das Format. Geht die Ware in den Handel, braucht es EAN-13 oder UPC-A: Die Kasse liest sie, und ohne GTIN von GS1 wird der Code nicht angenommen. Für interne Verfolgung — Lager, Werkzeug, Ordner — reicht Code 128 oder Code 39.",
+          "Lebt der Code auf einem Karton in der Logistik, kommt ITF-14 infrage. Ein Fehler an dieser Stelle ist am teuersten: Etiketten lassen sich nachdrucken, eine Verpackung im falschen Format nicht.",
+        ],
+      },
+      {
+        heading: "Schritt 2. Daten sammeln",
+        paragraphs: [
+          "Für EAN-13 sind das dreizehn Ziffern: Kennung, Herstellernummer, Artikelnummer und Prüfziffer. Für einen internen Code gehen beliebige Ziffern — die Prüfziffer muss aber berechnet werden, sonst lehnt die Kasse den Code ab.",
+          "Code 128 nimmt fast alles: Artikelnummer, Seriennummer, Fachadresse. Die einzige Grenze ist die Länge: mehr Zeichen, breiterer Code. Auf einem kleinen Etikett lesen sich zehn Zeichen besser als dreißig.",
+        ],
+      },
+      {
+        heading: "Schritt 3. Erzeugen und speichern",
+        paragraphs: [
+          "In Qrix Format wählen, Wert eingeben, Vorschau prüfen: Unter den Strichen müssen dieselben Zeichen stehen, und die Prüfziffer soll automatisch ergänzt werden. Für den Druck SVG speichern, für den Bildschirm PNG.",
+          "SVG ist für die Druckerei besser: Es skaliert ohne Unschärfe, und niemand verlangt nachträglich Vektordaten. Beim PNG genug Pixel nehmen, damit der Code in einem Layout nicht weich wird.",
+        ],
+      },
+      {
+        heading: "Schritt 4. Drucken und prüfen",
+        paragraphs: [
+          "Auf Weiß drucken und die Proportionen nicht verziehen: Ein Barcode darf nicht in der Breite unabhängig von der Höhe skaliert werden — Formate mögen das nicht. Ränder freilassen: Die Ruhezone muss weiß bleiben, sonst findet der Scanner den Anfang nicht.",
+          "Mit dem Scanner testen, der wirklich genutzt wird: Telefon, Handscanner, Kasse. Liest der Code nicht auf Anhieb, Höhe der Striche und Kontrast erhöhen, nicht die Druckerauflösung.",
+          "Und zuletzt den lesbaren Wert unter den Code drucken. Fällt der Scanner aus, lässt sich die Nummer eintippen — bei einer Inventur rettet das den Tag.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Welches Format für interne Verfolgung?",
+        a: "Code 128, wenn Buchstaben und Ziffern nötig sind, Code 39, wenn Drucktoleranz zählt. Für ein Lager mit langen Nummern ist Code 128 kompakter und liest zuverlässiger.",
+      },
+      {
+        q: "Muss ein Barcode registriert werden?",
+        a: "Für den Verkauf im Handel ja: Die GTIN kommt von GS1. Für interne Zwecke braucht es keine Registrierung — der Code muss nur im eigenen System eindeutig sein.",
+      },
+      {
+        q: "Warum liest mein Telefon den Code nicht?",
+        a: "Meist sind Reflexionen, zu kleine Größe und fehlende Ränder. Höhe der Striche erhöhen, Glanz vermeiden und einen weißen Rand von mindestens zehnmal dem schmalsten Strich lassen.",
+      },
+      {
+        q: "Kann man auf einem normalen Drucker drucken?",
+        a: "Ja, ein Laserdrucker mit 300 dpi schafft Code 128 und Code 39. Tintenstrahl geht auch, wenn das Papier nicht ausblutet: feine Striche gehen zuerst verloren, wenn Tinte einzieht.",
+      },
+    ],
+    cta: "Barcode erstellen",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const de: LandingBundle = { chrome, pages };

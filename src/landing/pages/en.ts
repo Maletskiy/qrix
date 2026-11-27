@@ -532,6 +532,72 @@ const pages: LandingPage[] = [
     cta: "Create a barcode",
     ctaHref: "/barcode",
   },
+  {
+    slug: "kak-sozdat-shtrih-kod",
+    group: "barcode",
+    title: "How to make a barcode: step by step",
+    description:
+      "From choosing a format to testing with a scanner: how to make a barcode, what size to pick, where the data comes from and why a code sometimes fails to read.",
+    h1: "How to make a barcode: step by step",
+    lede: "A barcode takes five minutes once you decide three things: which format you need, what data you encode and what it will be printed on.",
+    demo: {
+      value: "QRIX-2026-001",
+      kind: "barcode",
+      format: "CODE128",
+      label: "Code 128: letters, digits and dashes for internal SKUs",
+    },
+    sections: [
+      {
+        heading: "Step 1. Know who reads the code",
+        paragraphs: [
+          "That decides the format. If the product goes to retail, you need EAN-13 or UPC-A: a till reads it, and without a GTIN from GS1 it will not be accepted. For internal tracking — stock, tools, folders — Code 128 or Code 39 is enough.",
+          "If the code lives on a carton for logistics, look at ITF-14. A mistake here is the most expensive: labels can be reprinted, but packaging printed with the wrong format cannot.",
+        ],
+      },
+      {
+        heading: "Step 2. Collect the data",
+        paragraphs: [
+          "For EAN-13 that is thirteen digits: prefix, manufacturer number, item number and the check digit. For an internal code you can pick any digits — but the check digit still has to be computed, or the till will reject it.",
+          "Code 128 takes almost anything: SKU, serial number, shelf address. The only limit is length: more characters mean a wider code. On a small label ten characters read better than thirty.",
+        ],
+      },
+      {
+        heading: "Step 3. Generate and save",
+        paragraphs: [
+          "In Qrix pick the format, enter the value and check the preview: the bars should carry the same characters you typed, and the check digit should be filled in automatically. Save SVG for print or PNG for screens.",
+          "SVG is better for print: it scales without blurring, and a print shop will not ask for a vector twice. For PNG take extra pixels so the code does not go soft when placed in a layout.",
+        ],
+      },
+      {
+        heading: "Step 4. Print and test",
+        paragraphs: [
+          "Print on white and never stretch the proportions: a barcode must not be scaled in width separately from its height — formats dislike that. Leave margins: the quiet zone has to stay white, otherwise the scanner cannot find the start of the code.",
+          "Test with the scanner people will actually use: a phone, a handheld reader, a till. If it does not read on the first try, increase bar height and contrast rather than printer resolution.",
+          "And finally, print the human-readable value under the code. If the scanner fails, the number can be typed by hand — which saves the day during inventory.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Which format for internal tracking?",
+        a: "Code 128 if you need letters and digits, Code 39 if print tolerance matters most. For a warehouse with long numbers Code 128 is more compact and reads more reliably.",
+      },
+      {
+        q: "Do I need to register a barcode?",
+        a: "To sell in shops, yes: a GTIN comes from GS1. For internal use no registration is needed — the code only has to be unique inside your own system.",
+      },
+      {
+        q: "Why does my phone not read the code?",
+        a: "Usually glare, small size and missing margins. Try increasing bar height, removing gloss and leaving a white margin of at least ten times the narrowest bar.",
+      },
+      {
+        q: "Can I print on an ordinary printer?",
+        a: "Yes, a 300 dpi laser handles Code 128 and Code 39. Inkjet works too if the paper does not bleed: thin bars are the first thing lost when ink soaks in.",
+      },
+    ],
+    cta: "Make a barcode",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const en: LandingBundle = { chrome, pages };

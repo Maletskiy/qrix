@@ -532,6 +532,72 @@ const pages: LandingPage[] = [
     cta: "Crear un código de barras",
     ctaHref: "/barcode",
   },
+  {
+    slug: "kak-sozdat-shtrih-kod",
+    group: "barcode",
+    title: "Cómo hacer un código de barras: paso a paso",
+    description:
+      "Del formato a la prueba con lector: cómo hacer un código de barras, qué tamaño elegir, de dónde salen los datos y por qué a veces no se lee a la primera.",
+    h1: "Cómo hacer un código de barras: paso a paso",
+    lede: "Un código de barras se hace en cinco minutos si antes decides tres cosas: qué formato necesitas, qué datos codificas y sobre qué se va a imprimir.",
+    demo: {
+      value: "QRIX-2026-001",
+      kind: "barcode",
+      format: "CODE128",
+      label: "Code 128: letras, dígitos y guiones para referencias internas",
+    },
+    sections: [
+      {
+        heading: "Paso 1. Saber quién lee el código",
+        paragraphs: [
+          "Eso decide el formato. Si el producto va a comercio, hace falta EAN-13 o UPC-A: lo lee la caja, y sin un GTIN de GS1 no se acepta. Para seguimiento interno —stock, herramientas, carpetas— basta Code 128 o Code 39.",
+          "Si el código vive en una caja de logística, mira ITF-14. El error en este paso es el más caro: las etiquetas se reimprimen, el embalaje impreso con el formato equivocado no.",
+        ],
+      },
+      {
+        heading: "Paso 2. Reunir los datos",
+        paragraphs: [
+          "Para EAN-13 son trece dígitos: prefijo, número de fabricante, número de artículo y dígito de control. Para un código interno sirve cualquier cifra, pero el dígito de control hay que calcularlo o la caja rechazará el código.",
+          "Code 128 acepta casi todo: referencia, número de serie, dirección de estantería. El único límite es la longitud: más caracteres, código más ancho. En una etiqueta pequeña diez caracteres se leen mejor que treinta.",
+        ],
+      },
+      {
+        heading: "Paso 3. Generar y guardar",
+        paragraphs: [
+          "En Qrix elige el formato, escribe el valor y revisa la vista previa: las barras deben llevar los mismos caracteres y el dígito de control debe añadirse solo. Guarda SVG para imprenta o PNG para pantalla.",
+          "El SVG es mejor para imprimir: escala sin perder nitidez y la imprenta no pedirá el vector. En PNG toma píxeles de sobra para que el código no se vea borroso dentro de una maqueta.",
+        ],
+      },
+      {
+        heading: "Paso 4. Imprimir y probar",
+        paragraphs: [
+          "Imprime sobre blanco y no deformes: un código de barras no se escala en ancho separado de la altura, a los formatos no les gusta. Deja márgenes: la zona de silencio debe quedar blanca, si no el lector no encuentra el inicio del código.",
+          "Prueba con el lector que se va a usar de verdad: móvil, lector de mano, caja. Si no lee a la primera, sube la altura de las barras y el contraste, no la resolución de la impresora.",
+          "Y por último, imprime el valor legible bajo el código. Si el lector falla, el número se puede teclear — eso salva un inventario.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Qué formato para seguimiento interno?",
+        a: "Code 128 si necesitas letras y dígitos, Code 39 si importa la tolerancia de impresión. Para un almacén con números largos, Code 128 es más compacto y más fiable.",
+      },
+      {
+        q: "¿Hay que registrar el código de barras?",
+        a: "Para vender en tiendas sí: el GTIN se obtiene en GS1. Para uso interno no hace falta registro: basta con que el código sea único dentro de tu sistema.",
+      },
+      {
+        q: "¿Por qué mi móvil no lee el código?",
+        a: "Casi siempre por reflejos, tamaño pequeño y falta de márgenes. Prueba a aumentar la altura de las barras, quitar el brillo y dejar un margen blanco de al menos diez veces la barra más fina.",
+      },
+      {
+        q: "¿Se puede imprimir en una impresora normal?",
+        a: "Sí, una láser de 300 ppp sirve para Code 128 y Code 39. La de inyección también, si el papel no se corre: las barras finas son lo primero que se pierde cuando la tinta empapa.",
+      },
+    ],
+    cta: "Crear un código de barras",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const es: LandingBundle = { chrome, pages };
