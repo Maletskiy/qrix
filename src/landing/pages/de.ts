@@ -398,6 +398,72 @@ const pages = [
     cta: "QR-Code erstellen",
     ctaHref: "/",
   },
+  {
+    slug: "dlya-chego-eshe-nuzhny-qr-kody",
+    title: "Wofür QR-Codes noch gut sind: 20 Anwendungen",
+    description:
+      "Ein QR-Code ist mehr als ein Link zur Website. Gast-WLAN, Visitenkarte, Menü, Inventar, Museumschilder und ein Dutzend weitere Aufgaben, bei denen er Zeit spart.",
+    h1: "Wofür QR-Codes noch gut sind: 20 Anwendungen",
+    lede: "Meist führt ein QR-Code zu einer Website. Das Format kann mehr: ins Netzwerk bringen, einen Kontakt speichern, eine Anleitung öffnen, Geräte beschriften oder die Geschichte eines Exponats erzählen.",
+    demo: {
+      value: "20 Anwendungen: Menü, WLAN, Karte, Ticket, Lager",
+      label: "Reiner Text: Ein Code kann auch eine Nachricht tragen",
+    },
+    sections: [
+      {
+        heading: "Zuhause und Alltag",
+        paragraphs: [
+          "Gast-WLAN am Kühlschrank ist der klarste Fall: Niemand buchstabiert das Passwort, der Gast zielt und ist verbunden. Daneben eine vCard-Visitenkarte: Der Kontakt landet mit einem Tipp im Telefon, ohne Zahlen zu tippen.",
+          "Hausgeräte: Ein Code an Waschmaschine oder Kaffeemaschine öffnet die Anleitung oder die Seite mit Verbrauchsmaterial. Ein Regal mit Werkzeug, ein Karton mit Lichterketten, eine Schublade mit Unterlagen — ein Aufkleber sagt, was drin ist, ohne dass man öffnet.",
+          "Zimmerpflanzen: ein Code pro Topf mit Name, Gießrhythmus und Umtopfdatum. Ein Koffer mit Code am Griff: Geht er verloren, hat der Finder eine Adresse, und die Telefonnummer steht nicht offen da.",
+        ],
+      },
+      {
+        heading: "Handel und Unternehmen",
+        paragraphs: [
+          "Menü, Bezahlung, Bewertungen und Kundenbindung sind das Grundset für Cafés und Salons. Der Code auf dem Tisch ersetzt den Stapel laminierter Karten, der Code an der Kasse öffnet die Bewertungsseite, der Code im Schaufenster führt zur Produktseite mit Größen und Bestand.",
+          "Promo auf der Verpackung: Jemand fotografiert den Code auf der Schachtel und landet beim Angebot. Genau hier zählt der Unterschied zwischen statisch und dynamisch — ein statischer Code erfährt nie, dass die Aktion vorbei ist.",
+          "Veranstaltungen: Teilnehmerbadge, Programm der Konferenz, Link zum Veranstalter, ein QR auf der Folie statt einer langen Adresse, die niemand abtippt.",
+        ],
+      },
+      {
+        heading: "Produktion und Lager",
+        paragraphs: [
+          "Inventar: Ein Code an Maschine, Regal oder Kiste öffnet die Karte des Objekts — Seriennummer, Verantwortlicher, Reparaturhistorie. Scannen in der Halle, wo ein Laptop keinen Sinn ergibt.",
+          "Checklisten und Runden: Ein Code am Schrank oder an der Servicestelle öffnet das Prüfformular, und die Person hakt direkt vor Ort ab. Einfacher als ein Zettel, der verloren geht.",
+          "Logistik: Lieferscheinpositionen, Adressen, Containernummern. Im Lager dominieren Barcodes und DataMatrix, aber QR hilft, wo mehr Daten oder lesbarer Text gebraucht werden.",
+        ],
+      },
+      {
+        heading: "Stadt, Kultur und Bildung",
+        paragraphs: [
+          "Museumschilder: Ein Code neben dem Exponat öffnet den Audioguide oder eine Seite zur Geschichte des Objekts, in mehreren Sprachen. Stadtwegweiser, Haltestellen, Denkmäler — dasselbe Prinzip.",
+          "Bildung: Links zu Materialien im Lehrbuch oder auf dem Arbeitsblatt, ein QR an der Tafel statt einer langen Adresse, Codes in der Bibliothek statt eines Formulars.",
+          "Wo ein Code nichts bringt: in Bewegung, im Dunkeln, auf einem kleinen Aufkleber aus großer Entfernung. Wenn das Eintippen der Adresse einfacher ist als das Zielen mit der Kamera, hilft der Code nicht.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Kann ein Code mehrere Aufgaben abdecken?",
+        a: "Ein Code trägt einen Wert. Gibt es mehrere Aufgaben, führt der Code auf eine Hub-Seite mit Links — das braucht einen Server und meist einen dynamischen Code.",
+      },
+      {
+        q: "Braucht es einen QR-Code im Menü, wenn es eine Bedienung gibt?",
+        a: "Das ist eine Frage des Komforts, nicht der Ideologie. Der Code hilft, wenn viel los ist, die Karte sich oft ändert oder man Fotos und Zutaten zeigen will. Ist die Bedienung schneller, bleibt die Bedienung.",
+      },
+      {
+        q: "Funktioniert so ein Code ohne Internet?",
+        a: "Ein statischer ja: Die Daten stecken im Bild, zum Lesen braucht es kein Netz. Ein dynamischer öffnet seine Seite nur mit Verbindung.",
+      },
+      {
+        q: "Kann man Betrag oder Passwort im Code speichern?",
+        a: "Technisch ja, sinnvoll kaum: Wer den Code sieht, hat den Wert. Passwörter und Beträge gehören nicht in den Code — er verschlüsselt nicht.",
+      },
+    ],
+    cta: "Eigenen Code erstellen",
+    ctaHref: "/",
+  },
 ];
 
 export const de: LandingBundle = { chrome, pages };

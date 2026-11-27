@@ -398,6 +398,72 @@ const pages = [
     cta: "Crear un código QR",
     ctaHref: "/",
   },
+  {
+    slug: "dlya-chego-eshe-nuzhny-qr-kody",
+    title: "Para qué más sirven los códigos QR: 20 usos",
+    description:
+      "Un código QR no es solo un enlace a una web. Wi-Fi para invitados, tarjeta de visita, menú, inventario, carteles de museo y una docena de tareas donde ahorra tiempo.",
+    h1: "Para qué más sirven los códigos QR: 20 usos",
+    lede: "Casi siempre un QR lleva a una web. El formato sabe hacer más: conectar a una red, guardar un contacto, abrir un manual, etiquetar equipo o contar la historia de una pieza de museo.",
+    demo: {
+      value: "20 usos: menú, Wi-Fi, tarjeta, entrada, stock",
+      label: "Texto plano: un código también puede llevar un mensaje",
+    },
+    sections: [
+      {
+        heading: "Casa y día a día",
+        paragraphs: [
+          "El Wi-Fi de invitados en la nevera es el caso más claro: nadie deletrea la contraseña, el invitado apunta y se conecta. Al lado, una tarjeta vCard: el contacto entra en el teléfono con un toque, sin teclear números.",
+          "Electrodomésticos: un código en la lavadora o la cafetera abre el manual o la página de consumibles. Una estantería de herramientas, una caja de luces de Navidad, un cajón de documentos: una etiqueta dice qué hay dentro sin abrirlo.",
+          "Plantas de interior: un código por maceta con el nombre, el riego y la fecha del trasplante. Una maleta con código en el asa: si se pierde, quien la encuentre tiene dónde escribir, y tu teléfono no queda a la vista.",
+        ],
+      },
+      {
+        heading: "Comercio y empresa",
+        paragraphs: [
+          "Menú, pago, reseñas y fidelidad son el equipo básico de cafés y salones. Un código en la mesa sustituye la pila de cartas plastificadas, uno en caja abre la página de reseñas, uno en el escaparate lleva a la ficha del producto con tallas y stock.",
+          "Promo en el envase: alguien fotografía el código de la caja y llega a la oferta. Aquí es donde importa la diferencia entre estático y dinámico: un código estático nunca sabrá que la campaña terminó.",
+          "Eventos: acreditación del participante, programa del congreso, enlace para contactar con la organización, un QR en la diapositiva en lugar de una dirección larga que nadie va a teclear.",
+        ],
+      },
+      {
+        heading: "Producción y almacén",
+        paragraphs: [
+          "Inventario: un código en la máquina, la estantería o la caja abre la ficha del objeto: número de serie, responsable, historial de reparaciones. Se escanea en la nave, donde abrir un portátil no tiene sentido.",
+          "Listas y rondas: un código en el armario o el punto de servicio abre el formulario de inspección y la persona marca en el sitio. Más simple que una hoja de papel que se pierde.",
+          "Logística: líneas del albarán, direcciones, números de contenedor. En el almacén mandan los códigos de barras y DataMatrix, pero el QR ayuda cuando hace falta más dato o texto legible.",
+        ],
+      },
+      {
+        heading: "Ciudad, cultura y estudios",
+        paragraphs: [
+          "Carteles de museo: un código junto a la pieza abre la audioguía o una página con su historia, en varios idiomas. Señales de ciudad, paradas, monumentos: el mismo truco.",
+          "Educación: enlaces a materiales en el libro o en la hoja, un QR en la pizarra en lugar de una dirección larga, códigos en la biblioteca en lugar de un formulario.",
+          "Donde el código no sirve: en marcha, a oscuras, en una pegatina pequeña vista de lejos. Si teclear la dirección es más fácil que apuntar con la cámara, el código no ayuda.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Puede un solo código cubrir varias tareas?",
+        a: "Un código lleva un valor. Si hay varias tareas, el código lleva a una página central con enlaces, lo que exige servidor y, casi siempre, un código dinámico.",
+      },
+      {
+        q: "¿Hace falta QR en el menú si hay camarero?",
+        a: "Es una cuestión de comodidad, no de ideología. El código ayuda cuando hay mucha gente, la carta cambia a menudo o quieres mostrar fotos e ingredientes. Si el camarero es más rápido, que siga el camarero.",
+      },
+      {
+        q: "¿Funciona sin internet?",
+        a: "El estático sí: los datos están en la imagen y leerlo no necesita red. El dinámico abrirá su página solo con conexión.",
+      },
+      {
+        q: "¿Se puede guardar un importe o una contraseña?",
+        a: "Técnicamente sí, pero sirve de poco: quien ve el código obtiene el valor. No metas contraseñas ni importes: el código no cifra.",
+      },
+    ],
+    cta: "Crear mi código",
+    ctaHref: "/",
+  },
 ];
 
 export const es: LandingBundle = { chrome, pages };

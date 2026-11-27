@@ -398,6 +398,72 @@ const pages = [
     cta: "Créer un QR code",
     ctaHref: "/",
   },
+  {
+    slug: "dlya-chego-eshe-nuzhny-qr-kody",
+    title: "À quoi servent encore les QR codes : 20 usages",
+    description:
+      "Un QR code n'est pas qu'un lien vers un site. Wi-Fi invité, carte de visite, menu, inventaire, cartels de musée et une dizaine d'autres tâches où il fait gagner du temps.",
+    h1: "À quoi servent encore les QR codes : 20 usages",
+    lede: "Le plus souvent, un QR mène à un site. Le format sait faire plus : connecter à un réseau, enregistrer un contact, ouvrir une notice, étiqueter du matériel ou raconter un objet de musée.",
+    demo: {
+      value: "20 usages : menu, Wi-Fi, carte, billet, stock",
+      label: "Du texte simple : un code peut aussi porter un message",
+    },
+    sections: [
+      {
+        heading: "Maison et quotidien",
+        paragraphs: [
+          "Le Wi-Fi invité sur le frigo est le cas le plus évident : personne n'épelle le mot de passe, l'invité vise et se connecte. À côté, une carte de visite vCard : le contact entre dans le téléphone d'un geste, sans taper de chiffres.",
+          "Électroménager : un code sur la machine à laver ou la cafetière ouvre la notice ou la page des consommables. Une étagère d'outils, un carton de guirlandes, un tiroir de documents — une étiquette dit ce qu'il y a dedans sans l'ouvrir.",
+          "Plantes d'intérieur : un code par pot, avec le nom, la fréquence d'arrosage et la date du rempotage. Une valise avec un code sur la poignée : si elle se perd, celui qui la trouve sait où écrire, et votre numéro n'est pas imprimé à vue.",
+        ],
+      },
+      {
+        heading: "Commerce et entreprise",
+        paragraphs: [
+          "Menu, paiement, avis et fidélité forment la base des cafés et des salons. Un code sur la table remplace la pile de menus plastifiés, un code en caisse ouvre la page d'avis, un code en vitrine mène à la fiche produit avec tailles et stock.",
+          "Promo sur l'emballage : on photographie le code du carton et on arrive sur l'offre. C'est précisément là que la différence entre statique et dynamique compte — un code statique ne saura jamais que la campagne est terminée.",
+          "Événements : badge de participant, programme du colloque, lien pour joindre l'organisateur, QR sur une diapositive au lieu d'une longue adresse que personne ne tapera.",
+        ],
+      },
+      {
+        heading: "Production et entrepôt",
+        paragraphs: [
+          "Inventaire : un code sur une machine, un rayon ou une caisse ouvre la fiche de l'objet — numéro de série, responsable, historique des réparations. On scanne sur le terrain, là où ouvrir un ordinateur n'a pas de sens.",
+          "Check-lists et rondes : un code sur une armoire ou un point de service ouvre le formulaire d'inspection, et l'opérateur coche sur place. Plus simple qu'une feuille papier qui se perd.",
+          "Logistique : lignes de bon de livraison, adresses, numéros de conteneur. Les entrepôts utilisent surtout des codes-barres et du DataMatrix, mais le QR aide quand il faut plus de données ou du texte lisible.",
+        ],
+      },
+      {
+        heading: "Ville, culture et études",
+        paragraphs: [
+          "Cartels de musée : un code à côté de l'objet ouvre un audioguide ou une page sur son histoire, en plusieurs langues. Panneaux de ville, arrêts, monuments — même principe.",
+          "Éducation : liens vers des ressources dans un manuel ou sur une feuille, QR au tableau au lieu d'une adresse interminable, codes en bibliothèque au lieu d'un formulaire.",
+          "Là où le code ne sert à rien : en marchant vite, dans le noir, sur une petite étiquette vue de loin. Si taper l'adresse est plus simple que viser avec la caméra, le code n'aide pas.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Un seul code peut-il couvrir plusieurs tâches ?",
+        a: "Un code porte une valeur. S'il y a plusieurs tâches, le code mène à une page hub avec des liens — ce qui demande un serveur et, le plus souvent, un code dynamique.",
+      },
+      {
+        q: "Faut-il un QR dans le menu s'il y a un serveur ?",
+        a: "C'est une question de confort, pas d'idéologie. Le code aide quand la salle est pleine, que le menu change souvent ou qu'on veut des photos et la composition. Si le serveur va plus vite, gardez le serveur.",
+      },
+      {
+        q: "Un tel code fonctionne-t-il sans internet ?",
+        a: "Un code statique oui : la donnée est dans l'image, le réseau n'est pas nécessaire pour le lire. Un code dynamique n'ouvrira sa page qu'avec une connexion.",
+      },
+      {
+        q: "Peut-on stocker un montant ou un mot de passe dans le code ?",
+        a: "Techniquement oui, mais cela n'a guère de sens : quiconque voit le code obtient la valeur. N'inscrivez pas de mots de passe ni de montants — le code ne chiffre pas.",
+      },
+    ],
+    cta: "Créer son code",
+    ctaHref: "/",
+  },
 ];
 
 export const fr: LandingBundle = { chrome, pages };

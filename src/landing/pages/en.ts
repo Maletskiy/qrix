@@ -398,6 +398,72 @@ const pages = [
     cta: "Build a QR code",
     ctaHref: "/",
   },
+  {
+    slug: "dlya-chego-eshe-nuzhny-qr-kody",
+    title: "What else QR codes are good for: 20 use cases",
+    description:
+      "A QR code is not just a link to a website. Guest Wi-Fi, a business card, a menu, inventory, museum labels and a dozen more jobs where it saves time and nerves.",
+    h1: "What else QR codes are good for: 20 use cases",
+    lede: "Most often a QR code points to a website. The format can do more: join a network, save a contact, open a manual, tag equipment or tell the story of an exhibit.",
+    demo: {
+      value: "20 use cases: menu, Wi-Fi, card, ticket, stock",
+      label: "Plain text: a code can hold a message, too",
+    },
+    sections: [
+      {
+        heading: "Home and everyday life",
+        paragraphs: [
+          "Guest Wi-Fi on the fridge is the most obvious case: nobody spells the password out loud, the guest points the camera and connects. Next to it, a vCard business card: the contact lands in the phone with one tap, no digits typed.",
+          "Home appliances: a code on the washing machine or coffee maker opens the manual or the consumables page. A shelf of tools, a box of Christmas lights, a drawer of documents — a sticker tells you what is inside without opening it.",
+          "Houseplants: one code per pot, holding the name, watering schedule and repotting date. A suitcase with a code on the handle: if it gets lost, whoever finds it has somewhere to write, and your phone number is not printed in the open.",
+        ],
+      },
+      {
+        heading: "Business and retail",
+        paragraphs: [
+          "Menu, payment, reviews and loyalty are the basic set for cafés and salons. A code on the table replaces a stack of laminated menus, a code at the till opens the review page, a code in the window leads to the product page with sizes and stock.",
+          "Promo on packaging: someone photographs the code on the box and lands on the offer. This is exactly where the static-versus-dynamic distinction matters — a static code on packaging will never know the campaign has ended.",
+          "Events: a participant badge, the conference programme, a link to reach the organiser, a QR on a slide instead of a long URL nobody would type by hand.",
+        ],
+      },
+      {
+        heading: "Manufacturing and warehousing",
+        paragraphs: [
+          "Inventory: a code on a machine, rack or crate opens the object's record — serial number, owner, repair history. Scanning on the floor, where opening a laptop makes no sense.",
+          "Checklists and rounds: a code on a panel or service point opens the inspection form, and the operator ticks items on the spot. Simpler than a paper sheet that gets lost.",
+          "Logistics: invoice lines, addresses, container numbers. Warehouses mostly use barcodes and DataMatrix, but QR helps where you need more data or human-readable text.",
+        ],
+      },
+      {
+        heading: "City, culture and education",
+        paragraphs: [
+          "Museum labels: a code next to an exhibit opens an audio guide or a page about the object, in several languages. City signs, bus stops, monuments — the same trick.",
+          "Education: links to materials in a textbook or on a handout, a QR on the board instead of a long address, codes in a library instead of a paper form.",
+          "Where a code is pointless: while moving fast, in the dark, on a tiny sticker seen from far away. If typing the address is easier than aiming the camera, the code does not help.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Can one code cover several tasks?",
+        a: "One code carries one value. If there are several tasks, the code points to a hub page with links — which needs a server and, most likely, a dynamic code.",
+      },
+      {
+        q: "Do you need a QR code in a menu if there is a waiter?",
+        a: "It is a question of convenience, not ideology. The code helps when the place is busy, the menu changes often, or you want photos and ingredients. If the waiter is faster, keep the waiter.",
+      },
+      {
+        q: "Does such a code work without internet?",
+        a: "A static one does: the data is inside the picture, no network needed to read it. A dynamic one opens its page only with a connection.",
+      },
+      {
+        q: "Can the code store an amount or a password?",
+        a: "Technically yes, but there is little point: anyone who sees the code gets the value. Do not bake passwords or amounts into a code — it does not encrypt.",
+      },
+    ],
+    cta: "Build your code",
+    ctaHref: "/",
+  },
 ];
 
 export const en: LandingBundle = { chrome, pages };
