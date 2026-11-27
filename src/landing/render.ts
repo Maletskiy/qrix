@@ -237,7 +237,7 @@ function guideCard(
 
   return `          <li><a href="${pageUrl(site, bundles, lang, index)}"><span class="guides__frame"><img src="${coverThumb(
     kindOf(index)
-  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><span class="guides__tag">${esc(
+  )}" alt="" width="600" height="315" loading="lazy" decoding="async"></span><span class="guides__tag" data-group="${page.group === "barcode" ? "barcode" : "qr"}">${esc(
     tag
   )}</span><strong><span>${esc(page.title)}</span></strong><span class="guides__note">${esc(
     short(page.lede, 160)
@@ -461,11 +461,25 @@ export function renderHub(args: {
         <a class="btn" href="/">${esc(chrome.openApp)}</a>
       </section>
 
+      <div class="hub-filter" role="group" aria-label="${esc(chrome.hubTitle)}">
+        <span class="hub-filter__thumb" aria-hidden="true"></span>
+        <button type="button" class="hub-filter__item is-active" data-filter="all" aria-pressed="true">${esc(
+          chrome.filterAll
+        )}</button>
+        <button type="button" class="hub-filter__item" data-filter="qr" aria-pressed="false">${esc(
+          chrome.groupQr
+        )}</button>
+        <button type="button" class="hub-filter__item" data-filter="barcode" aria-pressed="false">${esc(
+          chrome.groupBarcode
+        )}</button>
+      </div>
+
 ${guidesMixed(site, lang, bundles)}
     </main>
 
     ${footer(chrome)}
   </div>
+  <script src="/assets/guides-filter.js" defer></script>
 </body>
 </html>
 `;

@@ -12,6 +12,7 @@ const chrome = {
   hubLede: "Praxisnahe Ratgeber: Gast-WLAN, Logo im Code, statisch oder dynamisch, Barcode-Typen und Produktkennzeichnung.",
   groupQr: "QR",
   groupBarcode: "Barcode",
+  filterAll: "Alle",
   footerNote: "Die Codes entstehen vollständig im Browser — Adressen, Passwörter und Beträge werden nirgendwohin gesendet.",
   breadcrumbHome: "QR-Code-Generator",
   langSwitchLabel: "Sprache der Seite",

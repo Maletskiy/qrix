@@ -769,3 +769,73 @@ code {
   white-space: nowrap;
 }
 
+
+/* ---------- фильтр статей ---------- */
+
+.hub-filter {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 28px;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hub-filter__thumb {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  bottom: 3px;
+  width: 0;
+  border-radius: 7px;
+  background: #ffffff;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hub-filter__item {
+  position: relative;
+  z-index: 1;
+  padding: 0 14px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #a8ada4;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.24s ease;
+  white-space: nowrap;
+}
+
+.hub-filter__item:hover {
+  color: #ffffff;
+}
+
+.hub-filter__item.is-active {
+  color: #0b0d0f;
+}
+
+/* карточки при фильтрации не исчезают рывком */
+.guides__list > li {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.guides__list > li[hidden] {
+  display: none;
+}
+
+.guides__list > li.is-filtered-out {
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-filter__thumb,
+  .guides__list > li {
+    transition: none;
+  }
+}

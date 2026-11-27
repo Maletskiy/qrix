@@ -12,6 +12,7 @@ const chrome = {
   hubLede: "Guías prácticas: Wi-Fi para invitados, logo en el código, estático o dinámico, tipos de códigos de barras y marcado.",
   groupQr: "QR",
   groupBarcode: "Código de barras",
+  filterAll: "Todos",
   footerNote: "Los códigos se generan enteramente en el navegador: las direcciones, las contraseñas y los importes no se envían a ninguna parte.",
   breadcrumbHome: "Generador de códigos QR",
   langSwitchLabel: "Idioma de la página",

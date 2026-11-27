@@ -70,9 +70,10 @@ export type LandingChrome = {
   hubTitle: string;
   /** Подзаголовок списка гайдов */
   hubLede: string;
-  /** Заголовки групп на странице-списке: QR-коды и штрихкоды */
+  /** Теги и фильтр на странице-списке */
   groupQr: string;
   groupBarcode: string;
+  filterAll: string;
   footerNote: string;
   breadcrumbHome: string;
   langSwitchLabel: string;

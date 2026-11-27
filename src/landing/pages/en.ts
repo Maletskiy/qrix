@@ -12,6 +12,7 @@ const chrome = {
   hubLede: "Practical guides: guest Wi-Fi, logos inside the code, static versus dynamic, barcode types and product marking.",
   groupQr: "QR",
   groupBarcode: "Barcode",
+  filterAll: "All",
   footerNote: "Codes are built entirely in your browser — addresses, passwords and amounts never leave your device.",
   breadcrumbHome: "QR code generator",
   langSwitchLabel: "Page language",
