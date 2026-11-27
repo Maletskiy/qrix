@@ -248,59 +248,8 @@ code {
   }
 }
 
-/* Переключатель как в генераторе: подложка активного языка лежит под
-   пунктами и переезжает. Ширина пункта фиксированная, поэтому подложку
-   можно сдвигать одной переменной --active без замера в JS. */
-.langs {
-  --item-w: 42.4px;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 40px;
-  padding: 3px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
+/* Переключатель языка берётся из ds.css: .lang, .lang__item. */
 
-.langs__thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: var(--item-w);
-  height: calc(100% - 6px);
-  border-radius: 7.2px;
-  background: var(--accent);
-  pointer-events: none;
-  transform: translateX(calc(var(--active, 0) * (var(--item-w) + 2px)));
-  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.langs a {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--item-w);
-  height: 100%;
-  border-radius: 7px;
-  color: var(--dim);
-  font-size: 10.88px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition: color 0.14s ease;
-}
-
-.langs a:hover {
-  color: var(--ink);
-}
-
-.langs a[aria-current="page"] {
-  color: var(--accent-ink);
-}
 
 /* --- шапка страницы --- */
 
@@ -634,47 +583,7 @@ code {
 
 /* --- финальный призыв --- */
 
-/* Кнопка повторяет сервисную: тот же радиус, цвета, ховер и сдвиг при
-   нажатии. Отступы крупнее — на странице-гайде кнопка стоит одна и должна
-   читаться рядом с заголовком в 48px. */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12.8px 32px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: inherit;
-  font-size: 15.2px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.btn:hover {
-  background: #ddff4d;
-  border-color: #ddff4d;
-  color: var(--accent-ink);
-}
-
-.btn:active {
-  transform: translateY(1px);
-}
-
-.btn--ghost {
-  background: transparent;
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
-
-.btn--ghost:hover {
-  background: #1d2024;
-  border-color: #43464b;
-  color: var(--ink);
-}
+/* Кнопки берутся из ds.css: .btn и .btn--primary, .btn--ghost. */
 
 .cta-end {
   margin-top: 0;

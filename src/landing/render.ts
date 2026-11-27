@@ -150,7 +150,7 @@ function bar(args: {
   // что в латинице читается как «PY»
   const links = ORDER.map((code) => {
     const current = code === lang;
-    return `        <a href="${urls[code]}" hreflang="${code}" title="${esc(
+    return `        <a class="lang__item${current ? " is-active" : ""}" href="${urls[code]}" hreflang="${code}" title="${esc(
       bundles[code].chrome.langName
     )}"${current ? ' aria-current="page"' : ""}>${code.toUpperCase()}</a>`;
   }).join("\n");
@@ -162,10 +162,8 @@ function bar(args: {
         <b>Qrix</b>
         <span>${esc(chrome.tagline)}</span>
       </a>
-      <nav class="langs" aria-label="${esc(chrome.langSwitchLabel)}" style="--active: ${
-        ORDER.indexOf(lang)
-      }">
-        <span class="langs__thumb" aria-hidden="true"></span>
+      <nav class="lang" role="group" aria-label="${esc(chrome.langSwitchLabel)}">
+        <span class="lang__thumb" aria-hidden="true"></span>
 ${links}
       </nav>
     </div>
@@ -359,7 +357,7 @@ ${section.paragraphs.map((text) => `          <p>${esc(text)}</p>`).join("\n")}
           </figure>
 
           <div class="cta-end">
-            <a class="btn" href="${esc(page.ctaHref)}">${esc(page.cta)}</a>
+            <a class="btn btn--primary" href="${esc(page.ctaHref)}">${esc(page.cta)}</a>
             <a class="btn btn--ghost" href="/">${esc(chrome.openApp)}</a>
           </div>
         </aside>
@@ -386,6 +384,7 @@ ${guideCards(site, lang, bundles, index)}
 
     ${footer(chrome)}
   </div>
+  <script src="/assets/ds-static.js" defer></script>
   ${
     page.demo.kind === "barcode"
       ? ""
@@ -461,7 +460,7 @@ export function renderHub(args: {
       <section class="hub">
         <h1>${esc(chrome.hubTitle)}</h1>
         <p class="lede">${esc(chrome.hubLede)}</p>
-        <a class="btn" href="/">${esc(chrome.openApp)}</a>
+        <a class="btn btn--primary" href="/">${esc(chrome.openApp)}</a>
       </section>
 
       <div class="segmented hub-filter" role="group" aria-label="${esc(chrome.hubTitle)}">
@@ -482,7 +481,7 @@ ${guidesMixed(site, lang, bundles)}
 
     ${footer(chrome)}
   </div>
-  <script src="/assets/guides-filter.js" defer></script>
+  <script src="/assets/ds-static.js" defer></script>
 </body>
 </html>
 `;

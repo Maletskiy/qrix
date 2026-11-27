@@ -178,62 +178,6 @@ textarea {
 }
 
 /* переключатель языка */
-.lang {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: var(--control-h);
-  padding: 3px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-}
-
-/* подложка активного языка: переезжает, как у табов */
-.lang__thumb {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 0.45rem;
-  background: var(--accent);
-  pointer-events: none;
-  z-index: 0;
-  will-change: width, transform;
-  transition:
-    transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-    width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-    height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.lang__item {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--dim);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  padding: 0 0.5rem;
-  border-radius: 0.4375rem;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.lang__item:hover {
-  color: var(--ink);
-}
-
-.lang__item.is-active {
-  /* фон рисует подложка */
-  background: transparent;
-  color: var(--accent-ink);
-}
-
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(20.625rem, 25rem);
@@ -1648,77 +1592,6 @@ select.input {
 
 /* ---------- кнопки ---------- */
 
-.btn {
-  border: 1px solid var(--line-strong);
-  background: var(--panel-2);
-  color: var(--ink);
-  padding: 0.55rem 0.9rem;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 0.83rem;
-  font-weight: 500;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-  white-space: nowrap;
-}
-
-.btn:hover:not(:disabled) {
-  background: #1d2024;
-  border-color: #43464b;
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn--light {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: var(--accent-ink);
-}
-
-.btn--light:hover:not(:disabled) {
-  background: #f1f1f1;
-  border-color: #f1f1f1;
-}
-
-.btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* белая кнопка — вторая в строке «Скачать» */
-.btn--white {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #0a0c05;
-}
-
-.btn--white:hover:not(:disabled) {
-  background: #e9e9e9;
-  border-color: #e9e9e9;
-}
-
-.btn--primary:hover:not(:disabled) {
-  background: #ddff4d;
-  border-color: #ddff4d;
-}
-
-.btn--ghost {
-  background: transparent;
-}
-
-.btn--tiny {
-  padding: 0.28rem 0.5rem;
-  font-size: 0.7rem;
-  border-radius: 0.5rem;
-}
-
 /* ---------- превью ---------- */
 
 .preview {
@@ -2303,14 +2176,6 @@ select.input {
 
 .dyn-slug:not(.is-open) {
   margin-block: -0.75rem;
-}
-
-/* выключенная основная кнопка не должна выглядеть как грязная заливка */
-.btn--primary:disabled {
-  background: transparent;
-  border-color: var(--line-strong);
-  color: var(--dim);
-  opacity: 1;
 }
 
 .dyn-limit {
