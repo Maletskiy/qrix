@@ -664,6 +664,138 @@ const pages: LandingPage[] = [
     cta: "Créer une vCard QR",
     ctaHref: "/?type=contact",
   },
+  {
+    slug: "razmer-i-pechat-qr",
+    title: "Taille d'un QR à imprimer : combien de centimètres",
+    description:
+      "Comment choisir la taille d'un QR : règle de distance, pourquoi le module compte plus que les centimètres, quelles marges prévoir et pourquoi un lien long se lit moins bien.",
+    h1: "Taille d'un QR à imprimer : combien de centimètres",
+    lede: "Un code échoue quand ses modules sont trop petits — et la taille en centimètres ne veut rien dire seule. Ce sont la densité, la distance et les marges qui décident.",
+    demo: {
+      value: "https://qr-ix.com/d/print",
+      label: "Un lien court : moins de modules, donc un point plus gros à taille égale",
+    },
+    sections: [
+      {
+        heading: "La règle de distance",
+        paragraphs: [
+          "Règle de travail : un centimètre de côté pour dix centimètres de distance. Un code de 3 cm se lit à 30 cm, un code de 10 cm à un mètre, une affiche de 30 cm à trois mètres.",
+          "Pour une carte de visite ou un autocollant, la limite basse est 2 cm, le confort 3 cm. En dessous de deux centimètres un téléphone peut encore lire, mais seulement avec une bonne lumière et sans reflet — sur papier mat, c'est une loterie.",
+        ],
+      },
+      {
+        heading: "Le module compte plus que les centimètres",
+        paragraphs: [
+          "Un QR est fait de modules, les petits carrés. Un lien court en contient moins, un lien long davantage. Mettez une adresse longue dans les mêmes 2 cm : chaque module rétrécit et le code cesse de se lire, alors que la taille imprimée n'a pas changé.",
+          "Repère pratique : le côté du module ne doit pas descendre sous 0,3–0,4 mm à l'impression. Le calcul est simple : divisez la taille du code par le nombre de modules d'un côté — 29 pour la version 3, 57 pour la version 10.",
+          "Conclusion : pour un petit code, raccourcissez le lien. Une adresse courte réduit la densité et laisse de la marge à une impression imprécise.",
+        ],
+      },
+      {
+        heading: "Marges, contraste et support",
+        paragraphs: [
+          "Le code a besoin d'une zone claire d'au moins quatre modules : c'est ainsi que le lecteur trouve les bords. Un code collé contre un bord sombre ou coupé net se lit moins bien, même si le reste est parfait.",
+          "Le contraste doit être élevé : modules sombres sur fond clair. Un code inversé — clair sur sombre — n'est pas lu par tous les lecteurs, et une pellicule brillante crée un reflet qui tue la lecture.",
+          "Sur film transparent et sur métal, imprimez le code sur un fond blanc : le lecteur a besoin d'un fond, sinon il voit le contraste de l'objet derrière.",
+        ],
+      },
+      {
+        heading: "Vérifier avant le tirage",
+        paragraphs: [
+          "Ne testez pas à l'écran : imprimez une épreuve sur le même papier et par le même procédé. Un écran est plus lumineux et plus net que toute impression, ce qui s'y lit peut déjà échouer sur papier.",
+          "Testez à la distance réelle et sur plusieurs téléphones : un lecteur s'en sort mieux, un autre moins. Si le code ne se lit pas du premier coup, augmentez la taille, pas la résolution du fichier.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Quelle taille minimale pour un QR ?",
+        a: "Environ 2 cm de côté pour un lien court lu à 20–30 cm. Pour une adresse longue, le minimum augmente : les modules ne doivent pas descendre sous 0,3 mm.",
+      },
+      {
+        q: "Pourquoi un code avec un lien long se lit-il moins bien ?",
+        a: "Un lien long demande plus de modules. À taille physique égale, chaque module rétrécit et la caméra distingue moins bien les carrés voisins.",
+      },
+      {
+        q: "Peut-on imprimer un QR sur fond coloré ?",
+        a: "Oui, si le contraste avec les modules est élevé : code sombre sur fond clair. Beaucoup de lecteurs refusent l'inversion et le faible contraste.",
+      },
+      {
+        q: "Faut-il des marges autour du code ?",
+        a: "Oui, au moins quatre modules de marge claire. Sans elles, le lecteur ne trouve pas le bord du code, surtout à côté d'un texte ou du bord de l'étiquette.",
+      },
+    ],
+    cta: "Créer un code à la bonne taille",
+    ctaHref: "/",
+  },
+  {
+    slug: "ean-13-iznutri",
+    group: "barcode",
+    title: "EAN-13 de l'intérieur : les chiffres et la clé de contrôle",
+    description:
+      "Démonter un code-barres de vente : préfixe pays, numéro de fabricant, numéro d'article et clé de contrôle, avec un calcul détaillé.",
+    h1: "EAN-13 de l'intérieur : les chiffres et la clé de contrôle",
+    lede: "Les treize chiffres sous les barres ne sont pas un hasard. Ils portent le pays d'enregistrement, le fabricant, l'article et une clé qui attrape les fautes de frappe.",
+    demo: {
+      value: "4601234567893",
+      kind: "barcode",
+      format: "EAN13",
+      label: "Treize chiffres : le dernier est une clé calculée sur les douze premiers",
+    },
+    sections: [
+      {
+        heading: "De quoi se compose le numéro",
+        paragraphs: [
+          "EAN-13 est un GTIN de treize chiffres. Les deux ou trois premiers indiquent le pays ou la région d'enregistrement, puis vient le numéro d'entreprise délivré par GS1, ensuite le numéro d'article dans l'entreprise, et le dernier chiffre est la clé de contrôle.",
+          "Le préfixe ne dit pas où le produit a été fabriqué : il indique où le numéro a été enregistré. Un chocolat fabriqué dans un pays peut porter le préfixe d'un autre si la marque y a enregistré son code.",
+          "Le numéro d'article est unique dans l'entreprise. Un GTIN, c'est un produit avec un poids et un emballage : si le volume ou le goût change, il faut un nouveau code.",
+        ],
+      },
+      {
+        heading: "Comment se calcule la clé",
+        paragraphs: [
+          "On prend les douze premiers chiffres et on les numérote de gauche à droite. Les positions impaires sont multipliées par 1, les positions paires par 3. On additionne, on écarte les dizaines et on complète le reste jusqu'à dix.",
+          "Exemple : 4 6 0 1 2 3 4 5 6 7 8 9. Somme pondérée : 4 + 18 + 0 + 3 + 2 + 9 + 4 + 15 + 6 + 21 + 8 + 27 = 117. Le dernier chiffre est 7, donc la clé est 3 — soit 4601234567893.",
+          "La clé attrape justement les fautes de frappe : une seule erreur change la somme et le code ne tombe plus juste. La caisse ou le lecteur refusera ce code-barres.",
+        ],
+      },
+      {
+        heading: "Pourquoi la caisse râle",
+        paragraphs: [
+          "Trois causes fréquentes : clé de contrôle fausse, numéro absent de la base du magasin, ou code déjà utilisé par un autre produit. La première se voit tout de suite — le lecteur signale une erreur de format.",
+          "La deuxième est organisationnelle : le code est bon, mais le produit manque au catalogue. La troisième arrive avec la génération manuelle, quand un fabricant invente des numéros et obtient des doublons.",
+          "C'est pourquoi le commerce prend un GTIN auprès de GS1 : le numéro est alors unique au monde et n'a pas à être négocié avec chaque magasin.",
+        ],
+      },
+      {
+        heading: "Son propre code sans GS1",
+        paragraphs: [
+          "Le suivi interne n'exige aucune inscription. Les préfixes 02 et 20–29 sont réservés à l'usage interne : ces codes ne vont pas en magasin, mais fonctionnent parfaitement en entrepôt et en inventaire.",
+          "Si le produit reste dans l'entreprise, n'importe quels numéros conviennent — il faut seulement calculer la clé et éviter les répétitions. Qrix calcule la clé automatiquement.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Où obtenir un GTIN pour un produit ?",
+        a: "Auprès de GS1 : l'organisation délivre le préfixe et tient le registre. En Russie, GS1 Russia ; ailleurs, l'antenne locale de GS1.",
+      },
+      {
+        q: "Peut-on calculer la clé à la main ?",
+        a: "Oui, avec les poids 1 et 3 : la somme des chiffres aux positions impaires plus trois fois celle aux positions paires, puis complément à dix. Qrix le fait tout seul.",
+      },
+      {
+        q: "Que se passe-t-il si la clé ne correspond pas ?",
+        a: "Le lecteur signale une erreur de format et la caisse refuse le produit. Le code doit être réimprimé : la vérification est intégrée au format.",
+      },
+      {
+        q: "L'EAN-13 est-il obligatoire en magasin ?",
+        a: "Pour vendre en magasin et pour le marquage, oui — on utilise un GTIN. Pour des besoins internes, vous pouvez imprimer vos propres codes dans les plages réservées.",
+      },
+    ],
+    cta: "Créer un code-barres",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const fr: LandingBundle = { chrome, pages };

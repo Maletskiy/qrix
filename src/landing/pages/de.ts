@@ -664,6 +664,138 @@ const pages: LandingPage[] = [
     cta: "vCard-QR erstellen",
     ctaHref: "/?type=contact",
   },
+  {
+    slug: "razmer-i-pechat-qr",
+    title: "QR-Code-Größe zum Drucken: wie viele Zentimeter",
+    description:
+      "Wie man die Größe eines QR-Codes wählt: Distanzregel, warum das Modul mehr zählt als Zentimeter, welche Ränder nötig sind und warum ein langer Link schlechter liest.",
+    h1: "QR-Code-Größe zum Drucken: wie viele Zentimeter",
+    lede: "Ein Code versagt, wenn seine Module zu klein sind — und Zentimeter allein sagen nichts. Dichte, Distanz und Ränder entscheiden.",
+    demo: {
+      value: "https://qr-ix.com/d/print",
+      label: "Kurzer Link: weniger Module, also größerer Punkt bei gleicher Größe",
+    },
+    sections: [
+      {
+        heading: "Die Distanzregel",
+        paragraphs: [
+          "Arbeitsregel: ein Zentimeter Codeseite auf zehn Zentimeter Leseabstand. Ein 3-cm-Code liest aus 30 cm, ein 10-cm-Code aus einem Meter, ein 30-cm-Plakat aus drei Metern.",
+          "Für Visitenkarte oder Produktaufkleber liegt die Untergrenze bei 2 cm, komfortabel sind 3 cm. Unter zwei Zentimetern liest ein Telefon vielleicht noch, aber nur bei gutem Licht und ohne Reflex — auf mattem Papier ist das Lotterie.",
+        ],
+      },
+      {
+        heading: "Das Modul zählt mehr als Zentimeter",
+        paragraphs: [
+          "Ein QR besteht aus Modulen, den kleinen Quadraten. Ein kurzer Link hat weniger, ein langer mehr. Passt eine lange Adresse in dieselben 2 cm, schrumpft jedes Modul, und der Code liest nicht mehr, obwohl die Druckgröße gleich blieb.",
+          "Praktischer Anhaltspunkt: Die Modulseite sollte im Druck mindestens 0,3–0,4 mm betragen. Die Rechnung ist einfach: Codegröße durch Modulanzahl einer Seite teilen — Version 3 hat 29, Version 10 hat 57.",
+          "Die Folgerung: Wer einen kleinen Code will, kürzt den Link. Eine kurze Adresse senkt die Dichte und lässt Spielraum für ungenauen Druck.",
+        ],
+      },
+      {
+        heading: "Ränder, Kontrast und Material",
+        paragraphs: [
+          "Der Code braucht eine helle Ruhezone von mindestens vier Modulen: Daran findet der Scanner die Kanten. Ein Code direkt an einer dunklen Kante oder knapp beschnitten liest schlechter, auch wenn alles andere perfekt ist.",
+          "Der Kontrast muss hoch sein: dunkle Module auf hellem Grund. Ein invertierter Code — hell auf dunkel — wird nicht von jedem Scanner gelesen, und glänzende Laminierung erzeugt Reflexe, die das Lesen zerstören.",
+          "Auf Klarsichtfolie und Metall den Code auf einen weißen Träger drucken: Der Scanner braucht einen Hintergrund, sonst sieht er den Kontrast des Gegenstands dahinter.",
+        ],
+      },
+      {
+        heading: "Prüfen vor der Auflage",
+        paragraphs: [
+          "Nicht am Bildschirm testen: einen Probedruck auf demselben Papier und mit demselben Verfahren machen. Ein Bildschirm ist heller und schärfer als jeder Druck, was dort liest, kann auf Papier schon scheitern.",
+          "Aus der echten Distanz und auf mehreren Telefonen prüfen: Ein Leser schafft es besser, ein anderer schlechter. Liest der Code nicht auf Anhieb, die Größe erhöhen, nicht die Dateiauflösung.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Welche Mindestgröße hat ein QR-Code?",
+        a: "Etwa 2 cm Kantenlänge für einen kurzen Link aus 20–30 cm. Bei einer langen Adresse steigt das Minimum: Module dürfen nicht unter 0,3 mm fallen.",
+      },
+      {
+        q: "Warum liest ein Code mit langem Link schlechter?",
+        a: "Ein langer Link braucht mehr Module. Bei gleicher physischer Größe wird jedes Modul kleiner, und die Kamera unterscheidet benachbarte Quadrate schlechter.",
+      },
+      {
+        q: "Kann man einen QR-Code auf farbigem Grund drucken?",
+        a: "Ja, wenn der Kontrast zu den Modulen hoch ist: dunkler Code auf hellem Grund. Viele Scanner lehnen Inversion und schwachen Kontrast ab.",
+      },
+      {
+        q: "Braucht der Code Ränder?",
+        a: "Ja, mindestens vier Module helle Ruhezone. Ohne sie findet der Scanner die Kante nicht, besonders neben Text oder am Rand eines Aufklebers.",
+      },
+    ],
+    cta: "Code in der richtigen Größe erstellen",
+    ctaHref: "/",
+  },
+  {
+    slug: "ean-13-iznutri",
+    group: "barcode",
+    title: "EAN-13 von innen: was die Ziffern bedeuten und die Prüfziffer",
+    description:
+      "Ein Handels-Barcode zerlegt: Länderpräfix, Herstellernummer, Artikelnummer und Prüfziffer, mit einer durchgerechneten Berechnung.",
+    h1: "EAN-13 von innen: was die Ziffern bedeuten und die Prüfziffer",
+    lede: "Die dreizehn Ziffern unter den Strichen sind kein Zufall. Sie tragen Registrierungsland, Hersteller, Artikel und eine Prüfung, die Tippfehler fängt.",
+    demo: {
+      value: "4601234567893",
+      kind: "barcode",
+      format: "EAN13",
+      label: "Dreizehn Ziffern: die letzte ist eine Prüfziffer aus den ersten zwölf",
+    },
+    sections: [
+      {
+        heading: "Woraus die Nummer besteht",
+        paragraphs: [
+          "EAN-13 ist eine GTIN aus dreizehn Ziffern. Die ersten zwei oder drei kennzeichnen Land oder Region der Registrierung, dann folgt die von GS1 vergebene Unternehmensnummer, danach die Artikelnummer im Unternehmen, und die letzte Ziffer ist die Prüfziffer.",
+          "Das Präfix sagt nicht, wo das Produkt hergestellt wurde: Es zeigt, wo die Nummer registriert ist. Schokolade aus einem Land kann das Präfix eines anderen tragen, wenn die Marke den Code dort registriert hat.",
+          "Die Artikelnummer ist im Unternehmen eindeutig. Eine GTIN bedeutet ein Produkt mit einem Gewicht und einer Packung: Ändert sich Volumen oder Sorte, braucht es einen neuen Code.",
+        ],
+      },
+      {
+        heading: "Wie die Prüfziffer berechnet wird",
+        paragraphs: [
+          "Man nimmt die ersten zwölf Ziffern und nummeriert sie von links. Ziffern auf ungeraden Positionen mal 1, auf geraden mal 3. Alles addieren, die Zehner streichen und den Rest auf zehn auffüllen.",
+          "Beispiel: 4 6 0 1 2 3 4 5 6 7 8 9. Gewichtete Summe: 4 + 18 + 0 + 3 + 2 + 9 + 4 + 15 + 6 + 21 + 8 + 27 = 117. Die letzte Ziffer ist 7, also ist die Prüfziffer 3 — Ergebnis 4601234567893.",
+          "Die Prüfung fängt genau Tippfehler: Eine vertauschte Ziffer ändert die Summe, und der Code passt nicht mehr. Kasse oder Scanner lehnen einen solchen Barcode ab.",
+        ],
+      },
+      {
+        heading: "Warum die Kasse meckert",
+        paragraphs: [
+          "Drei häufige Gründe: falsche Prüfziffer, die Nummer fehlt in der Datenbank des Ladens, oder der Code ist schon von einem anderen Produkt belegt. Das erste sieht man sofort — der Scanner meldet einen Formatfehler.",
+          "Das zweite ist organisatorisch: Der Code stimmt, aber das Produkt fehlt im Katalog. Das dritte passiert bei manueller Erzeugung, wenn ein Hersteller Nummern erfindet und Doppel bekommt.",
+          "Deshalb nimmt der Handel eine GTIN von GS1: Dann ist die Nummer weltweit eindeutig und muss nicht mit jedem Laden einzeln abgestimmt werden.",
+        ],
+      },
+      {
+        heading: "Eigener Code ohne GS1",
+        paragraphs: [
+          "Interne Verfolgung braucht keine Registrierung. Die Präfixe 02 und 20–29 sind für interne Zwecke reserviert: Solche Codes gehen nicht in den Handel, funktionieren aber im Lager und bei der Inventur einwandfrei.",
+          "Bleibt das Produkt im Unternehmen, gehen beliebige Nummern — nur die Prüfziffer muss stimmen und die Codes dürfen sich nicht wiederholen. Qrix berechnet die Prüfziffer automatisch.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Woher bekommt man eine GTIN?",
+        a: "Von GS1: Die Organisation vergibt das Präfix und führt das Register. In Russland GS1 Russia, anderswo die lokale GS1-Vertretung.",
+      },
+      {
+        q: "Kann man die Prüfziffer von Hand rechnen?",
+        a: "Ja, mit den Gewichten 1 und 3: Summe der Ziffern auf ungeraden Positionen plus dreimal die auf geraden, dann auf zehn auffüllen. Qrix macht das automatisch.",
+      },
+      {
+        q: "Was, wenn die Prüfziffer nicht passt?",
+        a: "Der Scanner meldet einen Formatfehler, die Kasse nimmt das Produkt nicht an. Der Code muss neu gedruckt werden: Die Prüfung steckt im Format.",
+      },
+      {
+        q: "Ist EAN-13 im Handel Pflicht?",
+        a: "Für den Verkauf im Handel und für die Kennzeichnung ja — es wird eine GTIN verwendet. Für interne Zwecke können Sie eigene Codes in den reservierten Bereichen drucken.",
+      },
+    ],
+    cta: "Barcode erstellen",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const de: LandingBundle = { chrome, pages };

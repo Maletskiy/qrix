@@ -664,6 +664,138 @@ const pages: LandingPage[] = [
     cta: "Build a vCard QR",
     ctaHref: "/?type=contact",
   },
+  {
+    slug: "razmer-i-pechat-qr",
+    title: "QR code print size: how many centimetres you need",
+    description:
+      "How to choose a QR code size: the distance rule, why the module matters more than centimetres, which margins are required, and why a long link reads worse.",
+    h1: "QR code print size: how many centimetres you need",
+    lede: "A code fails when its modules are too small — and size in centimetres means little on its own. Density, distance and margins decide the outcome.",
+    demo: {
+      value: "https://qr-ix.com/d/print",
+      label: "A short link: fewer modules, so a bigger dot at the same size",
+    },
+    sections: [
+      {
+        heading: "The distance rule",
+        paragraphs: [
+          "A working rule: one centimetre of code side for ten centimetres of reading distance. A 3 cm code reads from 30 cm, a 10 cm code from a metre, a 30 cm poster from three metres.",
+          "For a business card or a product sticker the lower bound is 2 cm and the comfortable one is 3 cm. Below two centimetres a phone may still read it, but only in good light and without glare — on matte paper that is a gamble.",
+        ],
+      },
+      {
+        heading: "The module matters more than centimetres",
+        paragraphs: [
+          "A QR code is made of modules, the small squares. A short link has fewer of them, a long one more. Fit a long address into the same 2 cm and every module shrinks, so the code stops reading even though the printed size never changed.",
+          "A practical guide: the module side should be at least 0.3–0.4 mm in print. The maths is simple: divide the code size by the module count along a side — version 3 has 29, version 10 has 57.",
+          "The conclusion: if you want a small code, shorten the link. A short address lowers density and leaves room for imprecise printing.",
+        ],
+      },
+      {
+        heading: "Margins, contrast and material",
+        paragraphs: [
+          "The code needs a light quiet zone of at least four modules around it: that is how a scanner finds the edges. A code pressed against a dark edge or cropped tight reads worse, even if everything else is perfect.",
+          "Contrast must be high: dark modules on a light background. An inverted code — light on dark — is not read by every scanner, and glossy lamination produces glare that kills scanning.",
+          "On clear film and metal, print the code on a white backing: the scanner needs a background, otherwise it sees the contrast of whatever is behind.",
+        ],
+      },
+      {
+        heading: "Check before the print run",
+        paragraphs: [
+          "Do not test from a screen: print a proof on the same paper and by the same method. A screen is brighter and sharper than any print, so what reads there may already fail on paper.",
+          "Test from the real distance and on several phones: one reader copes better, another worse. If the code does not read on the first try, increase the size rather than the file resolution.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "What is the minimum QR code size?",
+        a: "About 2 cm per side for a short link read from 20–30 cm. For a long address the minimum is bigger: modules must not go below 0.3 mm.",
+      },
+      {
+        q: "Why does a code with a long link read worse?",
+        a: "A long link needs more modules. At the same physical size each module gets smaller, and the camera struggles to tell neighbouring squares apart.",
+      },
+      {
+        q: "Can I print a QR code on a coloured background?",
+        a: "Yes, if the contrast with the modules is high: a dark code on a light background. Many scanners reject inversion and low contrast.",
+      },
+      {
+        q: "Does a code need margins?",
+        a: "Yes, at least four modules of light margin. Without it the scanner cannot find the edge of the code, especially next to other text or a sticker border.",
+      },
+    ],
+    cta: "Make a code at the right size",
+    ctaHref: "/",
+  },
+  {
+    slug: "ean-13-iznutri",
+    group: "barcode",
+    title: "EAN-13 explained: what the digits mean and the check digit",
+    description:
+      "Take a retail barcode apart: the country prefix, the manufacturer number, the item number and the check digit, with a worked calculation.",
+    h1: "EAN-13 explained: what the digits mean and the check digit",
+    lede: "The thirteen digits under the bars are not random. They carry the registration country, the manufacturer, the item and a check that catches typos.",
+    demo: {
+      value: "4601234567893",
+      kind: "barcode",
+      format: "EAN13",
+      label: "Thirteen digits: the last is a check digit computed from the first twelve",
+    },
+    sections: [
+      {
+        heading: "What the number consists of",
+        paragraphs: [
+          "EAN-13 is a thirteen-digit GTIN. The first two or three digits mark the country or region of registration, then comes the company number issued by GS1, then the item number inside the company, and the last digit is the check digit.",
+          "The prefix does not say where the product was made: it shows where the number was registered. Chocolate made in one country can carry another country's prefix if the brand registered the code there.",
+          "The item number is unique inside the company. One GTIN means one product with one weight and one pack: change the volume or the flavour and you need a new code.",
+        ],
+      },
+      {
+        heading: "How the check digit is calculated",
+        paragraphs: [
+          "Take the first twelve digits and number them from the left. Digits in odd positions are multiplied by 1, in even positions by 3. Sum everything, drop the tens and top the remainder up to ten.",
+          "Example: 4 6 0 1 2 3 4 5 6 7 8 9. Weighted sum: 4 + 18 + 0 + 3 + 2 + 9 + 4 + 15 + 6 + 21 + 8 + 27 = 117. The last digit is 7, so the check digit is 3 — giving 4601234567893.",
+          "The check catches exactly the typos: swap one digit and the sum changes, so the code fails. A till or scanner will reject such a barcode.",
+        ],
+      },
+      {
+        heading: "Why a till complains",
+        paragraphs: [
+          "Three common reasons: a wrong check digit, a number not registered in the shop's database, or a code already used by another product. The first is visible at once — the scanner reports a format error.",
+          "The second is organisational: the code is fine but the product is missing from the catalogue. The third happens with manual generation, when a manufacturer invents numbers and ends up with duplicates.",
+          "That is why retail takes a GTIN from GS1: the number is then globally unique and does not have to be agreed with every shop separately.",
+        ],
+      },
+      {
+        heading: "Your own code without GS1",
+        paragraphs: [
+          "Internal tracking needs no registration. Prefixes 02 and 20–29 are reserved for internal use: such codes never reach retail, but work perfectly in a warehouse and during inventory.",
+          "If the product stays inside the company, any numbers will do — just compute the check digit and keep the codes from repeating. Qrix computes the check digit automatically.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Where do I get a GTIN for a product?",
+        a: "From GS1: the organisation issues the prefix and keeps the registry. In Russia that is GS1 Russia, elsewhere the local GS1 member.",
+      },
+      {
+        q: "Can I compute the check digit by hand?",
+        a: "Yes, with the 1 and 3 weights: the sum of digits in odd positions plus three times the sum in even positions, then top up to ten. Qrix does it automatically.",
+      },
+      {
+        q: "What if the check digit does not match?",
+        a: "The scanner reports a format error and the till will not accept the product. The code has to be reprinted: the check is built into the format.",
+      },
+      {
+        q: "Is EAN-13 mandatory in retail?",
+        a: "For selling in shops and for product marking, yes — a GTIN is used. For internal needs you can print your own codes in the reserved ranges.",
+      },
+    ],
+    cta: "Create a barcode",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const en: LandingBundle = { chrome, pages };

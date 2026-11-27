@@ -664,6 +664,138 @@ const pages: LandingPage[] = [
     cta: "Crear una vCard QR",
     ctaHref: "/?type=contact",
   },
+  {
+    slug: "razmer-i-pechat-qr",
+    title: "Tamaño de un QR para imprimir: cuántos centímetros",
+    description:
+      "Cómo elegir el tamaño de un QR: la regla de distancia, por qué el módulo importa más que los centímetros, qué márgenes hacen falta y por qué un enlace largo se lee peor.",
+    h1: "Tamaño de un QR para imprimir: cuántos centímetros",
+    lede: "Un código falla cuando sus módulos son demasiado pequeños, y el tamaño en centímetros no dice nada por sí solo. Deciden la densidad, la distancia y los márgenes.",
+    demo: {
+      value: "https://qr-ix.com/d/print",
+      label: "Enlace corto: menos módulos, o sea un punto mayor al mismo tamaño",
+    },
+    sections: [
+      {
+        heading: "La regla de la distancia",
+        paragraphs: [
+          "Regla de trabajo: un centímetro de lado por cada diez centímetros de distancia. Un código de 3 cm se lee a 30 cm, uno de 10 cm a un metro, un cartel de 30 cm a tres metros.",
+          "Para una tarjeta o una pegatina, el límite bajo son 2 cm y lo cómodo 3 cm. Por debajo de dos centímetros el móvil aún puede leer, pero solo con buena luz y sin reflejos: en papel mate es una lotería.",
+        ],
+      },
+      {
+        heading: "El módulo importa más que los centímetros",
+        paragraphs: [
+          "Un QR se compone de módulos, los cuadraditos. Un enlace corto tiene menos, uno largo más. Mete una dirección larga en los mismos 2 cm y cada módulo encoge, así que el código deja de leerse aunque el tamaño impreso no cambió.",
+          "Referencia práctica: el lado del módulo no debe bajar de 0,3–0,4 mm en impresión. El cálculo es simple: divide el tamaño del código entre el número de módulos por lado — 29 en la versión 3, 57 en la 10.",
+          "Conclusión: si quieres un código pequeño, acorta el enlace. Una dirección corta baja la densidad y deja margen para una impresión imprecisa.",
+        ],
+      },
+      {
+        heading: "Márgenes, contraste y material",
+        paragraphs: [
+          "El código necesita una zona clara de al menos cuatro módulos: así el lector encuentra los bordes. Un código pegado a un borde oscuro o recortado al ras se lee peor, aunque todo lo demás sea perfecto.",
+          "El contraste debe ser alto: módulos oscuros sobre fondo claro. Un código invertido —claro sobre oscuro— no lo leen todos los lectores, y el laminado brillante produce reflejos que matan la lectura.",
+          "En film transparente y metal, imprime el código sobre fondo blanco: el lector necesita un fondo, si no ve el contraste de lo que hay detrás.",
+        ],
+      },
+      {
+        heading: "Comprobar antes de la tirada",
+        paragraphs: [
+          "No lo pruebes en pantalla: imprime una prueba en el mismo papel y con el mismo método. La pantalla es más brillante y nítida que cualquier impresión, así que lo que allí se lee puede fallar en papel.",
+          "Prueba desde la distancia real y en varios móviles: un lector se apaña mejor y otro peor. Si no se lee a la primera, aumenta el tamaño, no la resolución del archivo.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Cuál es el tamaño mínimo de un QR?",
+        a: "Unos 2 cm de lado para un enlace corto leído a 20–30 cm. Con una dirección larga el mínimo sube: los módulos no deben bajar de 0,3 mm.",
+      },
+      {
+        q: "¿Por qué se lee peor un código con enlace largo?",
+        a: "Un enlace largo necesita más módulos. A igual tamaño físico cada módulo es menor y a la cámara le cuesta distinguir cuadrados vecinos.",
+      },
+      {
+        q: "¿Se puede imprimir un QR sobre fondo de color?",
+        a: "Sí, si el contraste con los módulos es alto: código oscuro sobre fondo claro. Muchos lectores rechazan la inversión y el contraste bajo.",
+      },
+      {
+        q: "¿Hacen falta márgenes?",
+        a: "Sí, al menos cuatro módulos de margen claro. Sin ellos el lector no encuentra el borde del código, sobre todo junto a texto o al borde de la pegatina.",
+      },
+    ],
+    cta: "Crear un código del tamaño justo",
+    ctaHref: "/",
+  },
+  {
+    slug: "ean-13-iznutri",
+    group: "barcode",
+    title: "EAN-13 por dentro: qué significan los dígitos y el control",
+    description:
+      "Desmontamos un código de barras de comercio: prefijo de país, número de fabricante, número de artículo y dígito de control, con un cálculo paso a paso.",
+    h1: "EAN-13 por dentro: qué significan los dígitos y el control",
+    lede: "Los trece dígitos bajo las barras no son casualidad. Llevan el país de registro, el fabricante, el artículo y un control que detecta erratas.",
+    demo: {
+      value: "4601234567893",
+      kind: "barcode",
+      format: "EAN13",
+      label: "Trece dígitos: el último es de control y se calcula con los doce primeros",
+    },
+    sections: [
+      {
+        heading: "De qué se compone el número",
+        paragraphs: [
+          "EAN-13 es un GTIN de trece dígitos. Los dos o tres primeros indican el país o región de registro, luego va el número de empresa que emite GS1, después el número de artículo dentro de la empresa y el último dígito es el de control.",
+          "El prefijo no dice dónde se fabricó el producto: muestra dónde se registró el número. Un chocolate hecho en un país puede llevar el prefijo de otro si la marca registró allí el código.",
+          "El número de artículo es único dentro de la empresa. Un GTIN es un producto con un peso y un envase: si cambia el volumen o el sabor, hace falta un código nuevo.",
+        ],
+      },
+      {
+        heading: "Cómo se calcula el dígito de control",
+        paragraphs: [
+          "Se toman los doce primeros dígitos y se numeran de izquierda a derecha. Los de posición impar se multiplican por 1 y los de posición par por 3. Se suma todo, se descartan las decenas y se completa el resto hasta diez.",
+          "Ejemplo: 4 6 0 1 2 3 4 5 6 7 8 9. Suma ponderada: 4 + 18 + 0 + 3 + 2 + 9 + 4 + 15 + 6 + 21 + 8 + 27 = 117. La última cifra es 7, así que el control es 3: 4601234567893.",
+          "El control detecta justo las erratas: si se cambia un dígito, la suma cambia y el código no cuadra. La caja o el lector rechazará ese código de barras.",
+        ],
+      },
+      {
+        heading: "Por qué protesta la caja",
+        paragraphs: [
+          "Tres causas frecuentes: dígito de control erróneo, número que no está en la base de la tienda, o código ya usado por otro producto. La primera se ve al instante: el lector informa de un error de formato.",
+          "La segunda es organizativa: el código es correcto, pero el producto falta en el catálogo. La tercera pasa con generación manual, cuando un fabricante inventa números y acaba con duplicados.",
+          "Por eso el comercio toma un GTIN de GS1: así el número es único en el mundo y no hay que acordarlo con cada tienda.",
+        ],
+      },
+      {
+        heading: "Código propio sin GS1",
+        paragraphs: [
+          "El seguimiento interno no exige registro. Los prefijos 02 y 20–29 están reservados para uso interno: esos códigos no llegan al comercio, pero funcionan perfectamente en almacén e inventario.",
+          "Si el producto se queda en la empresa, sirve cualquier número: solo hay que calcular el control y evitar repeticiones. Qrix calcula el dígito de control solo.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "¿Dónde consigo un GTIN para un producto?",
+        a: "En GS1: la organización emite el prefijo y lleva el registro. En Rusia es GS1 Russia; en otros países, la delegación local de GS1.",
+      },
+      {
+        q: "¿Se puede calcular el control a mano?",
+        a: "Sí, con pesos 1 y 3: la suma de los dígitos en posición impar más tres veces la de posición par, y luego completar hasta diez. Qrix lo hace automáticamente.",
+      },
+      {
+        q: "¿Qué pasa si el control no cuadra?",
+        a: "El lector informa de un error de formato y la caja no acepta el producto. Hay que reimprimir el código: la comprobación va dentro del formato.",
+      },
+      {
+        q: "¿Es obligatorio EAN-13 en comercio?",
+        a: "Para vender en tiendas y para el marcado, sí: se usa un GTIN. Para necesidades internas puedes imprimir tus códigos en los rangos reservados.",
+      },
+    ],
+    cta: "Crear un código de barras",
+    ctaHref: "/barcode",
+  },
 ];
 
 export const es: LandingBundle = { chrome, pages };
