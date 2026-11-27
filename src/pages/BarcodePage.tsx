@@ -9,6 +9,7 @@ import { copyPng, copyText, downloadBlob, downloadSvg, svgToPngBlob } from "../l
 import { t } from "../lib/i18n";
 import { useI18n } from "../lib/i18n/useI18n";
 import { ColorField, Field, Section, Segmented, Slider, Toggle } from "../components/ui";
+import Faq from "../components/Faq";
 
 /** Во сколько раз увеличиваем PNG: печать требует больше пикселей, чем экран. */
 const PNG_SCALE = 4;
@@ -121,6 +122,7 @@ export default function BarcodePage() {
   };
 
   return (
+    <>
     <main className="layout">
       <div className="layout__controls">
         <Section title={t("content.title")} hint={t("bc.hint")}>
@@ -281,5 +283,20 @@ export default function BarcodePage() {
         </div>
       ) : null}
     </main>
+
+      <Faq
+        title="faq.bcTitle"
+        items={[
+          { q: "faq.bc1q", a: "faq.bc1a" },
+          { q: "faq.bc2q", a: "faq.bc2a" },
+          { q: "faq.bc3q", a: "faq.bc3a" },
+          { q: "faq.bc4q", a: "faq.bc4a" },
+          { q: "faq.bc5q", a: "faq.bc5a" },
+          { q: "faq.bc6q", a: "faq.bc6a" },
+          { q: "faq.bc7q", a: "faq.bc7a" },
+          { q: "faq.bc8q", a: "faq.bc8a" },
+        ]}
+      />
+    </>
   );
 }

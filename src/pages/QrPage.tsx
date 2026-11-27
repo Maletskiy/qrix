@@ -13,6 +13,7 @@ import { ApiError, createDynamicCode } from "../lib/dynamic";
 import { useI18n } from "../lib/i18n/useI18n";
 import { t } from "../lib/i18n";
 import BannerRing from "../components/BannerRing";
+import Faq from "../components/Faq";
 
 /** Виды содержимого, для которых динамический код не имеет смысла. */
 const STATIC_ONLY = new Set(["crypto", "text", "wifi"]);
@@ -82,6 +83,7 @@ export default function QrPage({
   };
 
   return (
+    <>
     <main className="layout">
       <div className="layout__controls">
         <ContentPanel config={config} onChange={onChange} onReset={onReset} />
@@ -153,5 +155,20 @@ export default function QrPage({
         ) : null}
       </aside>
     </main>
+
+      <Faq
+        title="faq.qrTitle"
+        items={[
+          { q: "faq.qr1q", a: "faq.qr1a" },
+          { q: "faq.qr2q", a: "faq.qr2a" },
+          { q: "faq.qr3q", a: "faq.qr3a" },
+          { q: "faq.qr4q", a: "faq.qr4a" },
+          { q: "faq.qr5q", a: "faq.qr5a" },
+          { q: "faq.qr6q", a: "faq.qr6a" },
+          { q: "faq.qr7q", a: "faq.qr7a" },
+          { q: "faq.qr8q", a: "faq.qr8a" },
+        ]}
+      />
+    </>
   );
 }

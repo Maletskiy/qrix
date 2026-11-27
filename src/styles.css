@@ -3319,3 +3319,106 @@ select.input {
 }
 
 
+
+/* ---------- частые вопросы внизу страницы ---------- */
+
+.faq-block {
+  max-width: var(--content-max, 1080px);
+  margin: 3.5rem auto 1rem;
+  padding: 0 var(--page-pad, 1.25rem);
+}
+
+.faq-block__title {
+  margin: 0 0 1.25rem;
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.faq-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.faq-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq-row__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+  padding: 1.05rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.faq-row__button:hover {
+  color: var(--accent);
+}
+
+.faq-row__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong, var(--line));
+  color: var(--muted);
+  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease, border-color 0.2s ease;
+}
+
+.faq-row.is-open .faq-row__icon {
+  transform: rotate(45deg);
+  color: var(--accent);
+  border-color: rgba(209, 254, 23, 0.4);
+}
+
+/* высота анимируется через grid: 0fr → 1fr, без измерения в JS */
+.faq-row__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.34s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.faq-row.is-open .faq-row__panel {
+  grid-template-rows: 1fr;
+}
+
+.faq-row__inner {
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.faq-row.is-open .faq-row__inner {
+  opacity: 1;
+  transition-duration: 0.3s;
+}
+
+.faq-row__inner p {
+  margin: 0;
+  padding: 0 3rem 1.25rem 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-row__panel,
+  .faq-row__inner,
+  .faq-row__icon {
+    transition: none;
+  }
+}
