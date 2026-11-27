@@ -772,15 +772,20 @@ code {
 
 /* ---------- фильтр статей ---------- */
 
+/* тот же переключатель, что в блоке «Содержимое» на главной:
+   на всю ширину, равные доли, белая подложка под активным */
 .hub-filter {
   position: relative;
-  display: inline-flex;
-  gap: 2px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
   margin-top: 28px;
   padding: 3px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .hub-filter__thumb {
@@ -789,7 +794,7 @@ code {
   left: 0;
   bottom: 3px;
   width: 0;
-  border-radius: 7px;
+  border-radius: 9px;
   background: #ffffff;
   transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -797,14 +802,14 @@ code {
 .hub-filter__item {
   position: relative;
   z-index: 1;
-  padding: 0 14px;
-  height: 30px;
+  height: 40px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 9px;
   background: transparent;
-  color: #a8ada4;
+  color: #b6bbb1;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: color 0.24s ease;
   white-space: nowrap;
