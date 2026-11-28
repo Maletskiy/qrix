@@ -131,6 +131,12 @@
   cursor: not-allowed;
 }
 
+/* кнопка занята: курсор подсказывает, что нажатие уже принято, но сама
+   кнопка не гаснет — иначе на быстрых операциях видно мигание */
+.btn[aria-busy="true"] {
+  cursor: progress;
+}
+
 .btn--light {
   background: #ffffff;
   border-color: #ffffff;

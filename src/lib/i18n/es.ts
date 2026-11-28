@@ -273,7 +273,6 @@ export const es: Dict = {
   "bc.downloadSvg": "Descargar SVG",
   "bc.copySvg": "Copiar SVG",
   "bc.copyPng": "Copiar PNG",
-  "bc.busy": "Preparando…",
   "bc.pngNote": "El PNG se guarda en 4× — suficiente para imprimir",
   "bc.empty": "Introduce un valor para ver el código",
   "bc.errEmpty": "Introduce un valor",

@@ -95,7 +95,7 @@ export default function BarcodePage() {
   const svg = result?.ok ? result.svg : "";
 
   const savePng = async () => {
-    if (!svg) return;
+    if (!svg || busy) return;
     setBusy("png");
     try {
       const blob = await svgToPngBlob(svg, result!.ok ? result!.width : 600, PNG_SCALE);
@@ -109,7 +109,7 @@ export default function BarcodePage() {
   };
 
   const copyPngToBuffer = async () => {
-    if (!svg) return;
+    if (!svg || busy) return;
     setBusy("copypng");
     try {
       const blob = await svgToPngBlob(svg, result!.ok ? result!.width : 600, PNG_SCALE);
@@ -223,12 +223,11 @@ export default function BarcodePage() {
                 type="button"
                 className="btn btn--light"
                 onClick={savePng}
-                disabled={!svg || !!busy}
+                aria-busy={busy === "png"}
+                disabled={!svg}
               >
                 <span className="btn-label btn-label--short">PNG</span>
-                <span className="btn-label btn-label--full">
-                  {busy === "png" ? t("bc.busy") : t("bc.downloadPng")}
-                </span>
+                <span className="btn-label btn-label--full">{t("bc.downloadPng")}</span>
               </button>
               <button
                 type="button"
@@ -250,12 +249,11 @@ export default function BarcodePage() {
                 type="button"
                 className="btn btn--ghost"
                 onClick={copyPngToBuffer}
-                disabled={!svg || !!busy}
+                aria-busy={busy === "copypng"}
+                disabled={!svg}
               >
                 <span className="btn-label btn-label--short">PNG</span>
-                <span className="btn-label btn-label--full">
-                  {busy === "copypng" ? t("bc.busy") : t("bc.copyPng")}
-                </span>
+                <span className="btn-label btn-label--full">{t("bc.copyPng")}</span>
               </button>
               <button
                 type="button"

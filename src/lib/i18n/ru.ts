@@ -274,7 +274,6 @@ export const ru = {
   "bc.downloadSvg": "Скачать SVG",
   "bc.copySvg": "Скопировать SVG",
   "bc.copyPng": "Скопировать PNG",
-  "bc.busy": "Готовим…",
   "bc.pngNote": "PNG сохраняется в 4× — хватает для печати",
   "bc.empty": "Введите значение, чтобы увидеть код",
   "bc.errEmpty": "Введите значение",
