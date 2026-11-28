@@ -232,7 +232,7 @@ export default function BarcodePage() {
               </button>
               <button
                 type="button"
-                className="btn btn--ghost"
+                className="btn btn--light"
                 onClick={() => {
                   if (!svg) return;
                   downloadSvg(svg, `qrix-${format.toLowerCase()}-${Date.now()}.svg`);
