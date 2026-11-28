@@ -273,3 +273,8 @@ src/
 ---
 
 Made by [Maletskiy Design](https://maletskiy-design.ru) · [Русская версия README](README.ru.md)
+
+## План развития
+
+Дорожная карта и монетизация — в [docs/roadmap.md](docs/roadmap.md):
+тарифы, оплата в USDT, кабинет, новые типы кодов и порядок работ.
