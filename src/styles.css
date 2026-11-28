@@ -2572,27 +2572,6 @@ select.input {
 
 /* ---------- страница штрихкодов ---------- */
 
-/* пятнадцать форматов: колонки шире стандартных, иначе подписи обрезаются */
-.bc-formats-seg .segmented--wrap {
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-}
-
-.bc-formats-seg .segmented__item {
-  font-size: 0.75rem;
-  padding-inline: 0.4rem;
-}
-
-/* на телефоне пятнадцать пунктов в две колонки слишком тянутся */
-@media (max-width: 700px) {
-  .bc-formats-seg .segmented--wrap {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .bc-formats-seg .segmented__item {
-    font-size: 0.7rem;
-  }
-}
-
 .bc-options {
   display: flex;
   flex-direction: column;

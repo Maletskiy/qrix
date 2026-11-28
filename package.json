@@ -17,7 +17,10 @@
     "build:api": "esbuild scripts/api-entry.ts --bundle --platform=node --format=esm --target=node20 --outfile=api/_lib.js --log-level=error",
     "check:barcode": "esbuild scripts/check-barcode.ts --bundle --platform=node --format=esm --outfile=scripts/check-barcode.mjs --log-level=error && node scripts/check-barcode.mjs",
     "build:qr": "esbuild src/article-qr.ts --bundle --platform=browser --format=iife --minify --target=es2020 --outfile=dist/assets/article-qr.js --log-level=error",
-    "build:ds": "esbuild src/ds-static.ts --bundle --platform=browser --format=iife --minify --target=es2020 --outfile=dist/assets/ds-static.js --log-level=error"
+    "build:ds": "esbuild src/ds-static.ts --bundle --platform=browser --format=iife --minify --target=es2020 --outfile=dist/assets/ds-static.js --log-level=error",
+    "check:ds": "esbuild scripts/check-ds.ts --bundle --platform=node --format=esm --outfile=scripts/check-ds.mjs --log-level=error && node scripts/check-ds.mjs",
+    "check:security": "esbuild scripts/check-security.ts --bundle --platform=node --format=esm --outfile=scripts/check-security.mjs --log-level=error && node scripts/check-security.mjs",
+    "check:all": "npm run check:ds && npm run check:security && npm run check:dynamic && npm run check:barcode && npm run verify && npm run check:pages"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",

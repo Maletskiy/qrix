@@ -20,6 +20,7 @@ import {
   updateCode,
 } from "./codes";
 import {
+  AuthError,
   endSession,
   login,
   loginWithGoogle,
@@ -73,6 +74,14 @@ function cookieFor(token: string, maxAge: number, host: string): string {
 const CREATE_LIMIT = 20;
 /** Сколько запросов к API допускается за минуту. */
 const API_LIMIT = 120;
+
+/** Заголовки, которые нужны любому ответу сервиса. */
+function securityHeaders(res: ServerResponse): void {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+}
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
@@ -184,6 +193,7 @@ export function createHandler(env: Env): Handler {
   const selfHost = hostOf(env.QR_BASE_URL || "https://qr-ix.com");
 
   return async function handler(req, res) {
+    securityHeaders(res);
     const method = req.method ?? "GET";
     const url = new URL(req.url ?? "/", "http://local");
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -427,7 +437,8 @@ export function createHandler(env: Env): Handler {
 
       throw new ApiError(404, "no_route", "Нет такого маршрута");
     } catch (error) {
-      if (error instanceof ApiError) {
+      // ошибки аутентификации — такой же предсказуемый ответ, а не 500
+      if (error instanceof ApiError || error instanceof AuthError) {
         json(res, error.status, { error: error.code, message: error.message });
         return;
       }

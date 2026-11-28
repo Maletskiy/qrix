@@ -87,6 +87,27 @@
   color: var(--ink);
 }
 
+/* Плотный вариант: длинные списки в узкой колонке (например, 15 форматов
+   штрихкодов). Меньше шрифт и уже отступы, чтобы подписи не обрезались. */
+.segmented--dense.segmented--wrap {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+}
+
+.segmented--dense .segmented__item {
+  font-size: 0.75rem;
+  padding-inline: 0.4rem;
+}
+
+@media (max-width: 700px) {
+  .segmented--dense.segmented--wrap {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .segmented--dense .segmented__item {
+    font-size: 0.7rem;
+  }
+}
+
 .segmented__item.is-active {
   /* фон рисует подложка, поэтому здесь только цвет текста */
   background: transparent;

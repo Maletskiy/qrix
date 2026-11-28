@@ -127,7 +127,6 @@ export default function BarcodePage() {
       <div className="layout__controls">
         <Section title={t("content.title")} hint={t("bc.hint")}>
           <div className="stack">
-            <div className="bc-formats-seg">
               <Segmented
                 value={format}
                 options={BARCODE_FORMATS.map((item) => ({
@@ -137,8 +136,8 @@ export default function BarcodePage() {
                 }))}
                 onChange={pickFormat}
                 wrap
+                dense
               />
-            </div>
 
             <Field label={t("bc.value")} hint={t(meta.hintKey)}>
               <input

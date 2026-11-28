@@ -1017,6 +1017,12 @@ function cookieFor(token, maxAge, host) {
 }
 var CREATE_LIMIT = 20;
 var API_LIMIT = 120;
+function securityHeaders(res) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+}
 function json(res, status, body) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
@@ -1102,6 +1108,7 @@ function createHandler(env) {
   const salt = env.QR_IP_SALT || "qrix-dev-salt";
   const selfHost = hostOf(env.QR_BASE_URL || "https://qr-ix.com");
   return async function handler(req, res) {
+    securityHeaders(res);
     const method = req.method ?? "GET";
     const url = new URL(req.url ?? "/", "http://local");
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -1309,7 +1316,7 @@ function createHandler(env) {
       }
       throw new ApiError(404, "no_route", "\u041D\u0435\u0442 \u0442\u0430\u043A\u043E\u0433\u043E \u043C\u0430\u0440\u0448\u0440\u0443\u0442\u0430");
     } catch (error) {
-      if (error instanceof ApiError) {
+      if (error instanceof ApiError || error instanceof AuthError) {
         json(res, error.status, { error: error.code, message: error.message });
         return;
       }
