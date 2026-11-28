@@ -3102,9 +3102,9 @@ select.input {
 /* ---------- частые вопросы внизу страницы ---------- */
 
 .faq-block {
-  max-width: var(--content-max, 1080px);
-  margin: 3.5rem auto 1rem;
-  padding: 0 var(--page-pad, 1.25rem);
+  /* на всю ширину страницы: тот же контейнер, что у макета с настройками */
+  margin: 3.5rem 0 1rem;
+  padding: 0;
 }
 
 .faq-block__title {
@@ -3146,6 +3146,13 @@ select.input {
   color: var(--accent);
 }
 
+/* под курсором меняется и иконка справа, а не только текст вопроса */
+.faq-row__button:hover .faq-row__icon {
+  color: var(--accent);
+  border-color: rgba(209, 254, 23, 0.45);
+  background: rgba(209, 254, 23, 0.08);
+}
+
 .faq-row__icon {
   flex: none;
   display: grid;
@@ -3155,7 +3162,8 @@ select.input {
   border-radius: 50%;
   border: 1px solid var(--line-strong, var(--line));
   color: var(--muted);
-  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease,
+    border-color 0.2s ease, background 0.2s ease;
 }
 
 .faq-row.is-open .faq-row__icon {
@@ -3188,6 +3196,8 @@ select.input {
 
 .faq-row__inner p {
   margin: 0;
+  /* блок на всю ширину, но строка ответа остаётся читаемой длины */
+  max-width: 76ch;
   padding: 0 3rem 1.25rem 0;
   font-size: 0.92rem;
   line-height: 1.6;
