@@ -1,18 +1,61 @@
 // src/server/router.ts
-import { createHash as createHash2 } from "node:crypto";
+import { createHash as createHash3 } from "node:crypto";
 
 // src/server/codes.ts
 import { randomBytes } from "node:crypto";
 
 // src/server/schema.ts
 var SCHEMA_VERSION = 1;
-var FREE_CODES = 3;
 var SLUG_LENGTH = 7;
 var SLUG_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 var MAX_URL_LENGTH = 2048;
 var CODE_KINDS = ["link", "text", "contact", "email", "wifi", "crypto"];
 var MAX_PAYLOAD_LENGTH = 4096;
 var SESSION_DAYS = 30;
+
+// src/shared/plans.ts
+var PLANS = {
+  free: {
+    id: "free",
+    priceMonth: 0,
+    priceYear: 0,
+    yearDiscount: 0,
+    limits: { codes: 3, statsDays: 30, users: 1, customSlug: false, bulk: false, api: false }
+  },
+  pro: {
+    id: "pro",
+    priceMonth: 500,
+    priceYear: 4800,
+    yearDiscount: 20,
+    limits: { codes: 50, statsDays: 365, users: 1, customSlug: true, bulk: false, api: false }
+  },
+  business: {
+    id: "business",
+    priceMonth: 1500,
+    priceYear: 14400,
+    yearDiscount: 20,
+    limits: { codes: 300, statsDays: 730, users: 5, customSlug: true, bulk: true, api: true }
+  }
+};
+function isPlanId(value) {
+  return value === "free" || value === "pro" || value === "business";
+}
+function isPeriod(value) {
+  return value === "month" || value === "year";
+}
+function planLimits(plan) {
+  return PLANS[plan].limits;
+}
+function priceFor(plan, period) {
+  return period === "year" ? PLANS[plan].priceYear : PLANS[plan].priceMonth;
+}
+function periodMs(period) {
+  return period === "year" ? 365 * 864e5 : 30 * 864e5;
+}
+function nextUntil(currentUntil, period, now) {
+  const base = currentUntil && currentUntil > now ? currentUntil : now;
+  return base + periodMs(period);
+}
 
 // node_modules/@upstash/redis/chunk-HJPPKKDO.mjs
 var __defProp = Object.defineProperty;
@@ -255,6 +298,8 @@ var FileStore = class {
         emails: parsed.emails ?? {},
         sessions: parsed.sessions ?? {},
         userCodes: parsed.userCodes ?? {},
+        invoices: parsed.invoices ?? {},
+        userInvoices: parsed.userInvoices ?? {},
         days: parsed.days ?? {},
         visits: parsed.visits ?? {},
         limits: parsed.limits ?? {}
@@ -266,6 +311,8 @@ var FileStore = class {
         emails: {},
         sessions: {},
         userCodes: {},
+        invoices: {},
+        userInvoices: {},
         days: {},
         visits: {},
         limits: {}
@@ -316,6 +363,23 @@ var FileStore = class {
     const list = this.state.userCodes[userId] ?? [];
     this.state.userCodes[userId] = list.filter((s) => s !== slug);
     await this.flush();
+  }
+  async putInvoice(invoice) {
+    this.state.invoices[invoice.id] = invoice;
+    await this.flush();
+  }
+  async getInvoice(id) {
+    return this.state.invoices[id] ?? null;
+  }
+  async addUserInvoice(userId, invoiceId) {
+    const list = this.state.userInvoices[userId] ?? [];
+    if (!list.includes(invoiceId)) list.unshift(invoiceId);
+    this.state.userInvoices[userId] = list;
+    await this.flush();
+  }
+  async userInvoices(userId) {
+    const ids = this.state.userInvoices[userId] ?? [];
+    return ids.map((id) => this.state.invoices[id]).filter(Boolean);
   }
   async getUser(id) {
     return this.state.users[id] ?? null;
@@ -478,6 +542,65 @@ var RedisStore = class {
   async removeUserCode(userId, slug) {
     await this.single(["SREM", `ucodes:${userId}`, slug]);
   }
+  async putInvoice(invoice) {
+    const fields = [
+      "v",
+      String(invoice.v),
+      "id",
+      invoice.id,
+      "userId",
+      invoice.userId,
+      "plan",
+      invoice.plan,
+      "period",
+      invoice.period,
+      "amount",
+      String(invoice.amount),
+      "currency",
+      invoice.currency,
+      "status",
+      invoice.status,
+      "createdAt",
+      String(invoice.createdAt),
+      "until",
+      String(invoice.until)
+    ];
+    if (invoice.paidAt) fields.push("paidAt", String(invoice.paidAt));
+    if (invoice.providerId) fields.push("providerId", invoice.providerId);
+    await this.single(["HSET", `inv:${invoice.id}`, ...fields]);
+  }
+  async getInvoice(id) {
+    const rows = await this.single(["HGETALL", `inv:${id}`]);
+    if (!rows || rows.length === 0) return null;
+    const map = {};
+    for (let i = 0; i < rows.length; i += 2) map[rows[i]] = rows[i + 1];
+    return {
+      v: 1,
+      id,
+      userId: map.userId,
+      plan: map.plan,
+      period: map.period,
+      amount: Number(map.amount ?? 0),
+      currency: "USDT",
+      status: map.status ?? "pending",
+      createdAt: Number(map.createdAt ?? 0),
+      paidAt: map.paidAt ? Number(map.paidAt) : void 0,
+      until: Number(map.until ?? 0),
+      providerId: map.providerId || void 0
+    };
+  }
+  async addUserInvoice(userId, invoiceId) {
+    await this.single(["LPUSH", `uinv:${userId}`, invoiceId]);
+  }
+  async userInvoices(userId) {
+    const ids = await this.single(["LRANGE", `uinv:${userId}`, "0", "99"]);
+    const out = [];
+    for (const id of ids ?? []) {
+      const invoice = await this.getInvoice(id);
+      if (invoice) out.push(invoice);
+    }
+    return out;
+  }
   async getUser(id) {
     const rows = await this.single(["HGETALL", `user:${id}`]);
     if (!rows || rows.length === 0) return null;
@@ -491,6 +614,7 @@ var RedisStore = class {
       googleId: map.googleId || void 0,
       name: map.name || void 0,
       plan: map.plan ?? "free",
+      until: map.until ? Number(map.until) : void 0,
       createdAt: Number(map.createdAt ?? 0)
     };
   }
@@ -512,6 +636,7 @@ var RedisStore = class {
     if (user.passHash) fields.push("passHash", user.passHash);
     if (user.googleId) fields.push("googleId", user.googleId);
     if (user.name) fields.push("name", user.name);
+    if (user.until) fields.push("until", String(user.until));
     await this.single(["HSET", `user:${user.id}`, ...fields]);
   }
   async setEmailIndex(email, userId) {
@@ -687,18 +812,18 @@ async function createCode(store, input, ctx) {
   const kind = input.kind && CODE_KINDS.includes(input.kind) ? input.kind : "link";
   const url = normalizePayload(kind, input.url, ctx.selfHost);
   if (!ctx.userId) throw new ApiError(401, "auth_required", "\u041D\u0443\u0436\u0435\u043D \u0432\u0445\u043E\u0434 \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442");
+  if (input.slug && ctx.allowCustomSlug === false) {
+    throw new ApiError(403, "plan_required", "\u0421\u0432\u043E\u0439 \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u0439 \u0430\u0434\u0440\u0435\u0441 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u043D\u0430 \u043F\u043B\u0430\u0442\u043D\u043E\u043C \u0442\u0430\u0440\u0438\u0444\u0435");
+  }
   if (!ctx.license) {
     const owned = await store.userCodes(ctx.userId);
     let alive = 0;
     for (const slug2 of owned) {
       if (await store.getCode(slug2)) alive += 1;
     }
-    if (alive >= FREE_CODES) {
-      throw new ApiError(
-        402,
-        "limit_reached",
-        `\u0411\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E \u043C\u043E\u0436\u043D\u043E \u0434\u0435\u0440\u0436\u0430\u0442\u044C ${FREE_CODES} \u0434\u0438\u043D\u0430\u043C\u0438\u0447\u0435\u0441\u043A\u0438\u0445 \u043A\u043E\u0434\u0430`
-      );
+    const limit = ctx.codesLimit ?? planLimits("free").codes;
+    if (alive >= limit) {
+      throw new ApiError(402, "limit_reached", `\u041D\u0430 \u044D\u0442\u043E\u043C \u0442\u0430\u0440\u0438\u0444\u0435 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E ${limit} \u043A\u043E\u0434\u043E\u0432`);
     }
   }
   let slug;
@@ -991,6 +1116,86 @@ function verifyLicense(token, secret, now = Date.now()) {
   return { ok: true, payload };
 }
 
+// src/server/billing.ts
+import { createHash as createHash2, createHmac as createHmac2, randomBytes as randomBytes3, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
+function newInvoiceId() {
+  return `inv_${randomBytes3(9).toString("base64url")}`;
+}
+var INVOICE_TTL_MS = 24 * 36e5;
+function effectivePlan(user, now = Date.now()) {
+  if (user.plan === "free") return "free";
+  if (!user.until || user.until <= now) return "free";
+  return user.plan;
+}
+async function createInvoice(store, user, plan, period, now = Date.now()) {
+  if (plan === "free") {
+    throw new ApiError(400, "plan_free", "\u0411\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444 \u043D\u0435 \u0442\u0440\u0435\u0431\u0443\u0435\u0442 \u043E\u043F\u043B\u0430\u0442\u044B");
+  }
+  const amount = priceFor(plan, period);
+  if (amount <= 0) throw new ApiError(400, "price_missing", "\u0423 \u0442\u0430\u0440\u0438\u0444\u0430 \u043D\u0435\u0442 \u0446\u0435\u043D\u044B");
+  const invoice = {
+    v: 1,
+    id: newInvoiceId(),
+    userId: user.id,
+    plan,
+    period,
+    amount,
+    currency: "USDT",
+    status: "pending",
+    createdAt: now,
+    until: nextUntil(user.until, period, now)
+  };
+  await store.putInvoice(invoice);
+  await store.addUserInvoice(user.id, invoice.id);
+  return invoice;
+}
+function signWebhook(body, secret) {
+  return createHmac2("sha256", secret).update(body).digest("hex");
+}
+function verifyWebhook(body, signature, secret) {
+  if (!signature || !secret) return false;
+  const expected = Buffer.from(signWebhook(body, secret), "utf8");
+  const actual = Buffer.from(signature.trim().toLowerCase(), "utf8");
+  return expected.length === actual.length && timingSafeEqual3(expected, actual);
+}
+async function applyPayment(store, invoiceId, providerId, now = Date.now()) {
+  const invoice = await store.getInvoice(invoiceId);
+  if (!invoice) throw new ApiError(404, "invoice_missing", "\u0421\u0447\u0451\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
+  const user = await store.getUser(invoice.userId);
+  if (!user) throw new ApiError(404, "user_missing", "\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
+  if (invoice.status === "paid") {
+    return { invoice, user, duplicate: true };
+  }
+  if (invoice.status !== "pending") {
+    throw new ApiError(409, "invoice_closed", "\u0421\u0447\u0451\u0442 \u0443\u0436\u0435 \u0437\u0430\u043A\u0440\u044B\u0442");
+  }
+  const paid = {
+    ...invoice,
+    status: "paid",
+    paidAt: now,
+    providerId: providerId ?? invoice.providerId
+  };
+  const until = nextUntil(user.until, invoice.period, now);
+  const updated = { ...user, plan: invoice.plan, until };
+  await store.putInvoice({ ...paid, until });
+  await store.putUser(updated);
+  return { invoice: { ...paid, until }, user: updated, duplicate: false };
+}
+async function billingState(store, user, now = Date.now()) {
+  const plan = effectivePlan(user, now);
+  const owned = await store.userCodes(user.id);
+  let codes = 0;
+  for (const slug of owned) {
+    if (await store.getCode(slug)) codes += 1;
+  }
+  return {
+    plan,
+    until: plan === "free" ? void 0 : user.until,
+    limits: planLimits(plan),
+    usage: { codes }
+  };
+}
+
 // src/server/router.ts
 var LICENSE_HEADER = "x-qrix-license";
 var SESSION_COOKIE = "qrix_session";
@@ -1050,6 +1255,17 @@ async function readJson(req) {
     throw new ApiError(400, "bad_json", "\u0422\u0435\u043B\u043E \u0437\u0430\u043F\u0440\u043E\u0441\u0430 \u2014 \u043D\u0435 JSON");
   }
 }
+async function readText(req, limit = 32 * 1024) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buf = chunk;
+    size += buf.length;
+    if (size > limit) throw new ApiError(413, "too_large", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435 \u0442\u0435\u043B\u043E \u0437\u0430\u043F\u0440\u043E\u0441\u0430");
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
 function header(req, name) {
   const value = req.headers[name];
   if (Array.isArray(value)) return value[0] ?? "";
@@ -1063,7 +1279,7 @@ function clientIp(req) {
   return req.socket.remoteAddress ?? "0.0.0.0";
 }
 function visitorId(ip, salt, now = Date.now()) {
-  return createHash2("sha256").update(`${salt}|${dayKey(now)}|${ip}`).digest("hex").slice(0, 24);
+  return createHash3("sha256").update(`${salt}|${dayKey(now)}|${ip}`).digest("hex").slice(0, 24);
 }
 function baseUrlOf(req, env) {
   if (env.QR_BASE_URL) return env.QR_BASE_URL.replace(/\/+$/, "");
@@ -1249,6 +1465,64 @@ function createHandler(env) {
           if (!me) throw new ApiError(401, "unauthorized", "\u041D\u0443\u0436\u0435\u043D \u0432\u0445\u043E\u0434 \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442");
           return me;
         };
+        if (path === "/api/billing/me" && method === "GET") {
+          const user = requireUser();
+          json(res, 200, await billingState(store, user));
+          return;
+        }
+        if (path === "/api/billing/invoices" && method === "GET") {
+          const user = requireUser();
+          json(res, 200, { invoices: await store.userInvoices(user.id) });
+          return;
+        }
+        if (path === "/api/billing/invoice" && method === "POST") {
+          requireJson(req);
+          const user = requireUser();
+          const body = await readJson(req);
+          if (!isPlanId(body.plan) || body.plan === "free") {
+            throw new ApiError(400, "plan_invalid", "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444");
+          }
+          if (!isPeriod(body.period)) {
+            throw new ApiError(400, "period_invalid", "\u041F\u0435\u0440\u0438\u043E\u0434: month \u0438\u043B\u0438 year");
+          }
+          const rl = await store.rateLimit(`invoice:${user.id}`, 10, 3600);
+          if (!rl.ok) throw new ApiError(429, "invoice_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u0441\u0447\u0435\u0442\u043E\u0432 \u0437\u0430 \u0447\u0430\u0441");
+          const invoice = await createInvoice(store, user, body.plan, body.period);
+          json(res, 201, {
+            invoice,
+            // ссылку на оплату добавит BTCPay; пока кабинет показывает сумму
+            checkoutUrl: null,
+            price: priceFor(body.plan, body.period)
+          });
+          return;
+        }
+        if (path === "/api/billing/webhook" && method === "POST") {
+          const raw = await readText(req);
+          const signature = header(req, "x-qrix-signature");
+          const secret = env.QR_BILLING_SECRET ?? "";
+          if (!verifyWebhook(raw, signature, secret)) {
+            throw new ApiError(401, "signature", "\u041F\u043E\u0434\u043F\u0438\u0441\u044C \u0432\u0435\u0431\u0445\u0443\u043A\u0430 \u043D\u0435 \u0441\u0445\u043E\u0434\u0438\u0442\u0441\u044F");
+          }
+          let payload;
+          try {
+            payload = JSON.parse(raw);
+          } catch {
+            throw new ApiError(400, "bad_json", "\u0422\u0435\u043B\u043E \u0432\u0435\u0431\u0445\u0443\u043A\u0430 \u2014 \u043D\u0435 JSON");
+          }
+          const invoiceId = str(payload.invoiceId);
+          if (!invoiceId) throw new ApiError(400, "invoice_required", "\u041D\u0443\u0436\u0435\u043D invoiceId");
+          if (payload.status !== "paid") {
+            throw new ApiError(400, "status_invalid", "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E paid");
+          }
+          const result = await applyPayment(store, invoiceId, str(payload.providerId));
+          json(res, 200, {
+            ok: true,
+            duplicate: result.duplicate,
+            plan: result.user.plan,
+            until: result.user.until
+          });
+          return;
+        }
         if (path === "/api/codes" && method === "GET") {
           const user = requireUser();
           json(res, 200, { codes: await listCodes(store, user.id, base) });
@@ -1267,10 +1541,18 @@ function createHandler(env) {
           const rawKind = str(body.kind);
           const kind = rawKind && CODE_KINDS.includes(rawKind) ? rawKind : "link";
           const license = readLicense(req, env);
+          const billing = await billingState(store, user);
           const result = await createCode(
             store,
             { url: value, kind, slug: str(body.slug) },
-            { userId: user.id, license, baseUrl: base, selfHost }
+            {
+              userId: user.id,
+              license,
+              codesLimit: billing.limits.codes,
+              allowCustomSlug: billing.limits.customSlug,
+              baseUrl: base,
+              selfHost
+            }
           );
           json(res, 201, {
             code: publicCode(result.code, base),
@@ -1391,7 +1673,7 @@ function payloadPage(kind, payload, slug) {
 </body></html>`;
 }
 function randomState() {
-  return createHash2("sha256").update(`${Date.now()}:${Math.random()}:${process.hrtime.bigint()}`).digest("hex").slice(0, 32);
+  return createHash3("sha256").update(`${Date.now()}:${Math.random()}:${process.hrtime.bigint()}`).digest("hex").slice(0, 32);
 }
 async function googleProfile(code, redirectUri, env) {
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {

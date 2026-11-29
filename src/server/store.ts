@@ -13,7 +13,7 @@ import { redisConfig } from "../../lib/redis";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Code, DayStats, Session, User } from "./schema";
+import type { Code, DayStats, Invoice, Session, User } from "./schema";
 
 export type RateLimit = { ok: boolean; remaining: number };
 
@@ -27,6 +27,12 @@ export interface Store {
   userCodes(userId: string): Promise<string[]>;
   addUserCode(userId: string, slug: string): Promise<void>;
   removeUserCode(userId: string, slug: string): Promise<void>;
+
+  /** Счета на оплату тарифа. */
+  putInvoice(invoice: Invoice): Promise<void>;
+  getInvoice(id: string): Promise<Invoice | null>;
+  addUserInvoice(userId: string, invoiceId: string): Promise<void>;
+  userInvoices(userId: string): Promise<Invoice[]>;
 
   /** Аккаунты и сессии. */
   getUser(id: string): Promise<User | null>;
@@ -66,6 +72,8 @@ type FileState = {
   emails: Record<string, string>;
   sessions: Record<string, Session>;
   userCodes: Record<string, string[]>;
+  invoices: Record<string, Invoice>;
+  userInvoices: Record<string, string[]>;
   days: Record<string, Record<string, DayStats>>;
   visits: Record<string, number>;
   limits: Record<string, { count: number; reset: number }>;
@@ -95,6 +103,8 @@ export class FileStore implements Store {
         emails: parsed.emails ?? {},
         sessions: parsed.sessions ?? {},
         userCodes: parsed.userCodes ?? {},
+        invoices: parsed.invoices ?? {},
+        userInvoices: parsed.userInvoices ?? {},
         days: parsed.days ?? {},
         visits: parsed.visits ?? {},
         limits: parsed.limits ?? {},
@@ -106,6 +116,8 @@ export class FileStore implements Store {
         emails: {},
         sessions: {},
         userCodes: {},
+        invoices: {},
+        userInvoices: {},
         days: {},
         visits: {},
         limits: {},
@@ -166,6 +178,27 @@ export class FileStore implements Store {
     const list = this.state.userCodes[userId] ?? [];
     this.state.userCodes[userId] = list.filter((s) => s !== slug);
     await this.flush();
+  }
+
+  async putInvoice(invoice: Invoice): Promise<void> {
+    this.state.invoices[invoice.id] = invoice;
+    await this.flush();
+  }
+
+  async getInvoice(id: string): Promise<Invoice | null> {
+    return this.state.invoices[id] ?? null;
+  }
+
+  async addUserInvoice(userId: string, invoiceId: string): Promise<void> {
+    const list = this.state.userInvoices[userId] ?? [];
+    if (!list.includes(invoiceId)) list.unshift(invoiceId);
+    this.state.userInvoices[userId] = list;
+    await this.flush();
+  }
+
+  async userInvoices(userId: string): Promise<Invoice[]> {
+    const ids = this.state.userInvoices[userId] ?? [];
+    return ids.map((id) => this.state.invoices[id]).filter(Boolean);
   }
 
   async getUser(id: string): Promise<User | null> {
@@ -360,6 +393,69 @@ export class RedisStore implements Store {
     await this.single(["SREM", `ucodes:${userId}`, slug]);
   }
 
+  async putInvoice(invoice: Invoice): Promise<void> {
+    const fields: string[] = [
+      "v",
+      String(invoice.v),
+      "id",
+      invoice.id,
+      "userId",
+      invoice.userId,
+      "plan",
+      invoice.plan,
+      "period",
+      invoice.period,
+      "amount",
+      String(invoice.amount),
+      "currency",
+      invoice.currency,
+      "status",
+      invoice.status,
+      "createdAt",
+      String(invoice.createdAt),
+      "until",
+      String(invoice.until),
+    ];
+    if (invoice.paidAt) fields.push("paidAt", String(invoice.paidAt));
+    if (invoice.providerId) fields.push("providerId", invoice.providerId);
+    await this.single(["HSET", `inv:${invoice.id}`, ...fields]);
+  }
+
+  async getInvoice(id: string): Promise<Invoice | null> {
+    const rows = (await this.single(["HGETALL", `inv:${id}`])) as string[] | null;
+    if (!rows || rows.length === 0) return null;
+    const map: Record<string, string> = {};
+    for (let i = 0; i < rows.length; i += 2) map[rows[i]] = rows[i + 1];
+    return {
+      v: 1,
+      id,
+      userId: map.userId,
+      plan: map.plan as Invoice["plan"],
+      period: map.period as Invoice["period"],
+      amount: Number(map.amount ?? 0),
+      currency: "USDT",
+      status: (map.status as Invoice["status"]) ?? "pending",
+      createdAt: Number(map.createdAt ?? 0),
+      paidAt: map.paidAt ? Number(map.paidAt) : undefined,
+      until: Number(map.until ?? 0),
+      providerId: map.providerId || undefined,
+    };
+  }
+
+  async addUserInvoice(userId: string, invoiceId: string): Promise<void> {
+    await this.single(["LPUSH", `uinv:${userId}`, invoiceId]);
+  }
+
+  async userInvoices(userId: string): Promise<Invoice[]> {
+    const ids = (await this.single(["LRANGE", `uinv:${userId}`, "0", "99"])) as string[] | null;
+    const out: Invoice[] = [];
+    for (const id of ids ?? []) {
+      const invoice = await this.getInvoice(id);
+      if (invoice) out.push(invoice);
+    }
+    return out;
+  }
+
   async getUser(id: string): Promise<User | null> {
     const rows = (await this.single(["HGETALL", `user:${id}`])) as string[] | null;
     if (!rows || rows.length === 0) return null;
@@ -373,6 +469,7 @@ export class RedisStore implements Store {
       googleId: map.googleId || undefined,
       name: map.name || undefined,
       plan: (map.plan as User["plan"]) ?? "free",
+      until: map.until ? Number(map.until) : undefined,
       createdAt: Number(map.createdAt ?? 0),
     };
   }
@@ -396,6 +493,7 @@ export class RedisStore implements Store {
     if (user.passHash) fields.push("passHash", user.passHash);
     if (user.googleId) fields.push("googleId", user.googleId);
     if (user.name) fields.push("name", user.name);
+    if (user.until) fields.push("until", String(user.until));
     await this.single(["HSET", `user:${user.id}`, ...fields]);
   }
 

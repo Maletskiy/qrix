@@ -34,6 +34,13 @@ import {
 import type { CodeKind } from "./schema";
 import { CODE_KINDS, SESSION_DAYS } from "./schema";
 import { verifyLicense, type LicensePayload } from "./license";
+import {
+  applyPayment,
+  billingState,
+  createInvoice,
+  verifyWebhook,
+} from "./billing";
+import { isPeriod, isPlanId, priceFor } from "../shared/plans";
 import { createStore, dayKey, type Store } from "./store";
 
 type Env = Record<string, string | undefined>;
@@ -111,6 +118,19 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   } catch {
     throw new ApiError(400, "bad_json", "Тело запроса — не JSON");
   }
+}
+
+/** Сырое тело запроса: нужно для проверки подписи вебхука. */
+async function readText(req: IncomingMessage, limit = 32 * 1024): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buf = chunk as Buffer;
+    size += buf.length;
+    if (size > limit) throw new ApiError(413, "too_large", "Слишком большое тело запроса");
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 function header(req: IncomingMessage, name: string): string {
@@ -357,6 +377,75 @@ export function createHandler(env: Env): Handler {
           return me;
         };
 
+        // --- тарифы и счета ------------------------------------------
+        if (path === "/api/billing/me" && method === "GET") {
+          const user = requireUser();
+          json(res, 200, await billingState(store, user));
+          return;
+        }
+
+        if (path === "/api/billing/invoices" && method === "GET") {
+          const user = requireUser();
+          json(res, 200, { invoices: await store.userInvoices(user.id) });
+          return;
+        }
+
+        if (path === "/api/billing/invoice" && method === "POST") {
+          requireJson(req);
+          const user = requireUser();
+          const body = await readJson(req);
+          if (!isPlanId(body.plan) || body.plan === "free") {
+            throw new ApiError(400, "plan_invalid", "Выберите платный тариф");
+          }
+          if (!isPeriod(body.period)) {
+            throw new ApiError(400, "period_invalid", "Период: month или year");
+          }
+
+          const rl = await store.rateLimit(`invoice:${user.id}`, 10, 3600);
+          if (!rl.ok) throw new ApiError(429, "invoice_limited", "Слишком много счетов за час");
+
+          const invoice = await createInvoice(store, user, body.plan, body.period);
+          json(res, 201, {
+            invoice,
+            // ссылку на оплату добавит BTCPay; пока кабинет показывает сумму
+            checkoutUrl: null,
+            price: priceFor(body.plan, body.period),
+          });
+          return;
+        }
+
+        if (path === "/api/billing/webhook" && method === "POST") {
+          // подпись проверяем по сырому телу, поэтому читаем его строкой
+          const raw = await readText(req);
+          const signature = header(req, "x-qrix-signature");
+          const secret = env.QR_BILLING_SECRET ?? "";
+          if (!verifyWebhook(raw, signature, secret)) {
+            throw new ApiError(401, "signature", "Подпись вебхука не сходится");
+          }
+
+          let payload: Record<string, unknown>;
+          try {
+            payload = JSON.parse(raw) as Record<string, unknown>;
+          } catch {
+            throw new ApiError(400, "bad_json", "Тело вебхука — не JSON");
+          }
+
+          const invoiceId = str(payload.invoiceId);
+          if (!invoiceId) throw new ApiError(400, "invoice_required", "Нужен invoiceId");
+          if (payload.status !== "paid") {
+            throw new ApiError(400, "status_invalid", "Поддерживается только paid");
+          }
+
+          const result = await applyPayment(store, invoiceId, str(payload.providerId));
+          json(res, 200, {
+            ok: true,
+            duplicate: result.duplicate,
+            plan: result.user.plan,
+            until: result.user.until,
+          });
+          return;
+        }
+
         if (path === "/api/codes" && method === "GET") {
           const user = requireUser();
           json(res, 200, { codes: await listCodes(store, user.id, base) });
@@ -379,10 +468,18 @@ export function createHandler(env: Env): Handler {
           const kind: CodeKind =
             rawKind && CODE_KINDS.includes(rawKind as CodeKind) ? (rawKind as CodeKind) : "link";
           const license = readLicense(req, env);
+          const billing = await billingState(store, user);
           const result = await createCode(
             store,
             { url: value, kind, slug: str(body.slug) },
-            { userId: user.id, license, baseUrl: base, selfHost }
+            {
+              userId: user.id,
+              license,
+              codesLimit: billing.limits.codes,
+              allowCustomSlug: billing.limits.customSlug,
+              baseUrl: base,
+              selfHost,
+            }
           );
 
           json(res, 201, {

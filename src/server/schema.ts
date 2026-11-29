@@ -17,7 +17,6 @@
 export const SCHEMA_VERSION = 1;
 
 /** Сколько кодов даёт бесплатный режим без лицензии. */
-export const FREE_CODES = 3;
 
 /** Длина машинного слага: 7 символов ≈ 3,5 трлн комбинаций. */
 export const SLUG_LENGTH = 7;
@@ -39,6 +38,8 @@ export const CODE_KINDS: CodeKind[] = ["link", "text", "contact", "email", "wifi
 
 /** Предельная длина содержимого страницы (не ссылки). */
 export const MAX_PAYLOAD_LENGTH = 4096;
+
+import type { BillingPeriod, PlanId } from "../shared/plans";
 
 export type Code = {
   v: number;
@@ -83,7 +84,9 @@ export type User = {
   /** Идентификатор Google-аккаунта, если вход был через него. */
   googleId?: string;
   name?: string;
-  plan: "free" | "pro";
+  plan: PlanId;
+  /** До какого времени оплачен тариф; пусто у бесплатного. */
+  until?: number;
   createdAt: number;
 };
 
@@ -95,6 +98,31 @@ export type Session = {
 };
 
 export const SESSION_DAYS = 30;
+
+/**
+ * Счёт на оплату тарифа.
+ *
+ * Провайдер пока не подключён: счёт создаётся на сервере, оплата отмечается
+ * вебхуком. Когда появится BTCPay, добавится `providerId` и ссылка на оплату,
+ * а модель счёта не изменится.
+ */
+export type Invoice = {
+  v: 1;
+  id: string;
+  userId: string;
+  plan: PlanId;
+  period: BillingPeriod;
+  /** Сумма в центах США: 500 = $5.00. */
+  amount: number;
+  currency: "USDT";
+  status: "pending" | "paid" | "cancelled" | "expired";
+  createdAt: number;
+  paidAt?: number;
+  /** До какого времени будет действовать тариф после оплаты. */
+  until: number;
+  /** Идентификатор платежа у провайдера (BTCPay), когда он появится. */
+  providerId?: string;
+};
 
 export type CreateInput = {
   url: string;

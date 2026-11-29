@@ -8,7 +8,6 @@ import { randomBytes } from "node:crypto";
 import type { LicensePayload } from "./license";
 import {
   CODE_KINDS,
-  FREE_CODES,
   MAX_PAYLOAD_LENGTH,
   MAX_URL_LENGTH,
   SCHEMA_VERSION,
@@ -21,6 +20,7 @@ import {
   type PublicCode,
   type UpdateInput,
 } from "./schema";
+import { planLimits } from "../shared/plans";
 import { dayKey, type Store } from "./store";
 
 /** Ошибка уровня API: код и HTTP-статус задаются здесь, а не в роутере. */
@@ -133,6 +133,10 @@ export function deviceClass(userAgent: string): "phone" | "tablet" | "desktop" {
 export type CreateContext = {
   /** Аккаунт владельца: без него динамический код не создать. */
   userId: string;
+  /** Сколько кодов разрешено тарифом; по умолчанию — бесплатный. */
+  codesLimit?: number;
+  /** Разрешён ли свой короткий адрес на этом тарифе. */
+  allowCustomSlug?: boolean;
   /** Проверенная лицензия. */
   license?: LicensePayload;
   /** Код страны из заголовков хостинга — только для статистики. */
@@ -154,6 +158,10 @@ export async function createCode(
   const url = normalizePayload(kind, input.url, ctx.selfHost);
   if (!ctx.userId) throw new ApiError(401, "auth_required", "Нужен вход в аккаунт");
 
+  if (input.slug && ctx.allowCustomSlug === false) {
+    throw new ApiError(403, "plan_required", "Свой короткий адрес доступен на платном тарифе");
+  }
+
   if (!ctx.license) {
     const owned = await store.userCodes(ctx.userId);
     // считаем только живые коды: удалённые не должны держать лимит
@@ -161,12 +169,9 @@ export async function createCode(
     for (const slug of owned) {
       if (await store.getCode(slug)) alive += 1;
     }
-    if (alive >= FREE_CODES) {
-      throw new ApiError(
-        402,
-        "limit_reached",
-        `Бесплатно можно держать ${FREE_CODES} динамических кода`
-      );
+    const limit = ctx.codesLimit ?? planLimits("free").codes;
+    if (alive >= limit) {
+      throw new ApiError(402, "limit_reached", `На этом тарифе доступно ${limit} кодов`);
     }
   }
 
