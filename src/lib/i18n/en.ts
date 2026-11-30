@@ -366,7 +366,7 @@ export const en: Dict = {
   "account.title": "Account",
   "account.tabOverview": "Overview",
   "account.tabCodes": "Codes",
-  "account.tabBilling": "Billing",
+  "account.tabBilling": "Plans & billing",
   "account.tabSettings": "Settings",
   "account.loading": "Loading…",
   "account.planTitle": "Plan",
@@ -403,5 +403,37 @@ export const en: Dict = {
   "account.pending": "awaiting payment",
   "account.settingsNote": "The email is used to sign in and recover access. Account deletion is currently handled by support.",
   "account.errorGeneric": "Could not load the account",
+
+  "account.createUrl": "URL or text",
+
+  "account.createSlug": "Custom slug (optional)",
+
+  "account.create": "Create a code",
+
+  "account.limitReached": "Code limit reached. Delete one or upgrade the plan.",
+
+  "account.passwordTitle": "Password",
+
+  "account.currentPassword": "Current password",
+
+  "account.newPassword": "New password",
+
+  "account.savePassword": "Save password",
+
+  "account.passwordSaved": "Password updated",
+
+  "reset.title": "New password",
+  "reset.badLink": "This link is expired or already used. Request a new one from the sign-in window.",
+  "reset.done": "Password updated. You can sign in with the new one.",
+  "reset.toLogin": "Back to sign-in",
+  "reset.newPassword": "New password",
+  "reset.save": "Save password",
+  "auth.forgot": "Forgot password?",
+  "auth.resetTitle": "Reset password",
+  "auth.resetHint": "We will email you a link. It lasts 30 minutes.",
+  "auth.resetSend": "Send link",
+  "auth.resetSent": "If that email exists, the letter is on its way.",
+  "auth.resetDev": "Debug link",
+  "auth.back": "Back to sign-in",
 
 };

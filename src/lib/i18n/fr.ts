@@ -367,7 +367,7 @@ export const fr: Dict = {
   "account.title": "Compte",
   "account.tabOverview": "Aperçu",
   "account.tabCodes": "Codes",
-  "account.tabBilling": "Paiement",
+  "account.tabBilling": "Formules et paiement",
   "account.tabSettings": "Réglages",
   "account.loading": "Chargement…",
   "account.planTitle": "Formule",
@@ -404,5 +404,37 @@ export const fr: Dict = {
   "account.pending": "en attente",
   "account.settingsNote": "L'e-mail sert à se connecter et à récupérer l'accès. La suppression du compte passe encore par le support.",
   "account.errorGeneric": "Impossible de charger le compte",
+
+  "account.createUrl": "URL ou texte",
+
+  "account.createSlug": "Lien court (facultatif)",
+
+  "account.create": "Créer un code",
+
+  "account.limitReached": "Limite de codes atteinte. Supprimez-en un ou changez de formule.",
+
+  "account.passwordTitle": "Mot de passe",
+
+  "account.currentPassword": "Mot de passe actuel",
+
+  "account.newPassword": "Nouveau mot de passe",
+
+  "account.savePassword": "Enregistrer",
+
+  "account.passwordSaved": "Mot de passe mis à jour",
+
+  "reset.title": "Nouveau mot de passe",
+  "reset.badLink": "Lien expiré ou déjà utilisé. Demandez-en un nouveau dans la fenêtre de connexion.",
+  "reset.done": "Mot de passe mis à jour. Vous pouvez vous connecter.",
+  "reset.toLogin": "Se connecter",
+  "reset.newPassword": "Nouveau mot de passe",
+  "reset.save": "Enregistrer",
+  "auth.forgot": "Mot de passe oublié ?",
+  "auth.resetTitle": "Réinitialiser le mot de passe",
+  "auth.resetHint": "Nous envoyons un lien par e-mail. Valable 30 minutes.",
+  "auth.resetSend": "Envoyer le lien",
+  "auth.resetSent": "Si cet e-mail existe, le message est en route.",
+  "auth.resetDev": "Lien de test",
+  "auth.back": "Retour à la connexion",
 
 };

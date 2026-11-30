@@ -369,7 +369,7 @@ export const ru = {
   "account.title": "Личный кабинет",
   "account.tabOverview": "Обзор",
   "account.tabCodes": "Коды",
-  "account.tabBilling": "Оплата",
+  "account.tabBilling": "Тарифы и оплата",
   "account.tabSettings": "Настройки",
   "account.loading": "Загружаем…",
   "account.planTitle": "Тариф",
@@ -406,6 +406,38 @@ export const ru = {
   "account.pending": "ждёт оплаты",
   "account.settingsNote": "Почта используется для входа и восстановления доступа. Удаление аккаунта пока делается через поддержку.",
   "account.errorGeneric": "Не удалось загрузить кабинет",
+
+  "account.createUrl": "Адрес или текст",
+
+  "account.createSlug": "Свой адрес (необязательно)",
+
+  "account.create": "Создать код",
+
+  "account.limitReached": "Лимит кодов исчерпан. Удалите ненужный или смените тариф.",
+
+  "account.passwordTitle": "Пароль",
+
+  "account.currentPassword": "Текущий пароль",
+
+  "account.newPassword": "Новый пароль",
+
+  "account.savePassword": "Сохранить пароль",
+
+  "account.passwordSaved": "Пароль обновлён",
+
+  "reset.title": "Новый пароль",
+  "reset.badLink": "Ссылка устарела или уже использована. Запросите новую в окне входа.",
+  "reset.done": "Пароль обновлён. Теперь можно войти с новым паролем.",
+  "reset.toLogin": "Ко входу",
+  "reset.newPassword": "Новый пароль",
+  "reset.save": "Сохранить пароль",
+  "auth.forgot": "Забыли пароль?",
+  "auth.resetTitle": "Восстановление пароля",
+  "auth.resetHint": "Пришлём ссылку на почту. Она действует 30 минут.",
+  "auth.resetSend": "Отправить ссылку",
+  "auth.resetSent": "Если такая почта есть, письмо уже в пути.",
+  "auth.resetDev": "Ссылка для проверки",
+  "auth.back": "Назад ко входу",
 } as const;
 
 export type DictKey = keyof typeof ru;

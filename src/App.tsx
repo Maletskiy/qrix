@@ -4,6 +4,7 @@ import { currentUser, logout, type Account } from "./lib/auth";
 import QrPage from "./pages/QrPage";
 import BarcodePage from "./pages/BarcodePage";
 import AccountPage from "./pages/AccountPage";
+import ResetPage from "./pages/ResetPage";
 import { defaultConfig, configFromQuery } from "./lib/config";
 import type { QrConfig } from "./lib/config";
 import { isAnalyticsConfigured, track } from "./lib/analytics";
@@ -95,6 +96,11 @@ export default function App() {
     navigate(next);
   };
 
+  const resetToken =
+    typeof window !== "undefined" && window.location.pathname === "/reset"
+      ? new URLSearchParams(window.location.search).get("token") ?? ""
+      : null;
+
   return (
     <div className="app">
       <header className="topbar">
@@ -133,24 +139,13 @@ export default function App() {
 
         <div className="topbar__actions">
           {/* вход/аккаунт: слева от языков, чтобы не спорить с табами */}
-          {!showDynamic ? null : account ? (
-            <span className="account">
-              <button
-                type="button"
-                className="btn btn--ghost account__open"
-                onClick={() => navigate("account")}
-              >
-                {t("account.title")}
-              </button>
-              <span className="account__email" title={account.email}>
-                {account.email}
-              </span>
-            </span>
-          ) : (
+          {/* Аккаунт убран из шапки: она должна совпадать по ширине с
+              контентом. Вход — кнопкой, кабинет — из блока кодов и подвала. */}
+          {showDynamic && !account ? (
             <button type="button" className="btn btn--ghost" onClick={() => setGateOpen(true)}>
               {t("auth.login")}
             </button>
-          )}
+          ) : null}
           <div className="lang" role="group" aria-label="Language" ref={langRef}>
             {langThumb && (
               <span
@@ -179,7 +174,9 @@ export default function App() {
         </div>
       </header>
 
-      {route === "qr" ? (
+      {resetToken !== null ? (
+        <ResetPage token={resetToken} />
+      ) : route === "qr" ? (
         <QrPage
           config={config}
           onChange={onChange}
@@ -227,6 +224,15 @@ export default function App() {
         <div className="footer__left">
           {/* генератор и штрихкоды считаются в браузере; динамические коды,
               если включены, ходят через сервер — об этом их собственный блок */}
+          {showDynamic && account ? (
+            <a
+              className="footer__link"
+              href={hrefOf("account")}
+              onClick={go("account")}
+            >
+              {t("account.title")}
+            </a>
+          ) : null}
           <span>{t("app.footerPrivacy")}</span>
           <span>{t("app.footerFormats")}</span>
           {/* раскрытие не прячется от DNT и GPC — только если счётчик выключен в конфиге */}

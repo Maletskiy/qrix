@@ -34,6 +34,10 @@ export interface Store {
   addUserInvoice(userId: string, invoiceId: string): Promise<void>;
   userInvoices(userId: string): Promise<Invoice[]>;
 
+  /** Одноразовые токены сброса пароля: хеш → аккаунт и срок. */
+  putReset(tokenHash: string, userId: string, expires: number): Promise<void>;
+  takeReset(tokenHash: string): Promise<{ userId: string; expires: number } | null>;
+
   /** Аккаунты и сессии. */
   getUser(id: string): Promise<User | null>;
   getUserByEmail(email: string): Promise<User | null>;
@@ -42,6 +46,8 @@ export interface Store {
   putSession(tokenHash: string, session: Session): Promise<void>;
   getSession(tokenHash: string): Promise<Session | null>;
   deleteSession(tokenHash: string): Promise<void>;
+  /** Закрывает все сессии аккаунта: после смены пароля. */
+  dropUserSessions(userId: string): Promise<void>;
   /** Атомарно увеличивает общий счётчик и возвращает новое значение. */
   incrScans(slug: string): Promise<number>;
   /** Записывает один уникальный визит в статистику дня: скан, страну, устройство. */
@@ -74,6 +80,7 @@ type FileState = {
   userCodes: Record<string, string[]>;
   invoices: Record<string, Invoice>;
   userInvoices: Record<string, string[]>;
+  resets: Record<string, { userId: string; expires: number }>;
   days: Record<string, Record<string, DayStats>>;
   visits: Record<string, number>;
   limits: Record<string, { count: number; reset: number }>;
@@ -105,6 +112,7 @@ export class FileStore implements Store {
         userCodes: parsed.userCodes ?? {},
         invoices: parsed.invoices ?? {},
         userInvoices: parsed.userInvoices ?? {},
+        resets: parsed.resets ?? {},
         days: parsed.days ?? {},
         visits: parsed.visits ?? {},
         limits: parsed.limits ?? {},
@@ -118,6 +126,7 @@ export class FileStore implements Store {
         userCodes: {},
         invoices: {},
         userInvoices: {},
+        resets: {},
         days: {},
         visits: {},
         limits: {},
@@ -177,6 +186,27 @@ export class FileStore implements Store {
   async removeUserCode(userId: string, slug: string): Promise<void> {
     const list = this.state.userCodes[userId] ?? [];
     this.state.userCodes[userId] = list.filter((s) => s !== slug);
+    await this.flush();
+  }
+
+  async putReset(tokenHash: string, userId: string, expires: number): Promise<void> {
+    this.state.resets[tokenHash] = { userId, expires };
+    await this.flush();
+  }
+
+  async takeReset(tokenHash: string): Promise<{ userId: string; expires: number } | null> {
+    const record = this.state.resets[tokenHash];
+    if (!record) return null;
+    delete this.state.resets[tokenHash];
+    await this.flush();
+    // просроченный токен не даёт войти, но и не остаётся в базе
+    return record.expires > Date.now() ? record : null;
+  }
+
+  async dropUserSessions(userId: string): Promise<void> {
+    for (const [hash, session] of Object.entries(this.state.sessions)) {
+      if (session.userId === userId) delete this.state.sessions[hash];
+    }
     await this.flush();
   }
 
@@ -393,6 +423,29 @@ export class RedisStore implements Store {
     await this.single(["SREM", `ucodes:${userId}`, slug]);
   }
 
+  async putReset(tokenHash: string, userId: string, expires: number): Promise<void> {
+    await this.single(["SET", `reset:${tokenHash}`, JSON.stringify({ userId, expires }), "PX", String(30 * 60_000)]);
+  }
+
+  async takeReset(tokenHash: string): Promise<{ userId: string; expires: number } | null> {
+    const raw = (await this.single(["GETDEL", `reset:${tokenHash}`])) as string | null;
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as { userId: string; expires: number };
+      return parsed.expires > Date.now() ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async dropUserSessions(userId: string): Promise<void> {
+    const list = (await this.single(["SMEMBERS", `usess:${userId}`])) as string[] | null;
+    const commands: unknown[][] = [];
+    for (const hash of list ?? []) commands.push(["DEL", `sess:${hash}`]);
+    commands.push(["DEL", `usess:${userId}`]);
+    await this.pipeline(commands);
+  }
+
   async putInvoice(invoice: Invoice): Promise<void> {
     const fields: string[] = [
       "v",
@@ -517,6 +570,8 @@ export class RedisStore implements Store {
         String(session.expiresAt),
       ],
       ["EXPIRE", `sess:${tokenHash}`, ttl],
+      ["SADD", `usess:${session.userId}`, tokenHash],
+      ["EXPIRE", `usess:${session.userId}`, ttl],
     ]);
   }
 

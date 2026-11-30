@@ -4,6 +4,7 @@ import {
   login,
   providersAvailable,
   register,
+  requestReset,
   startGithub,
   startGoogle,
   type Providers,
@@ -35,8 +36,9 @@ export default function AuthGate({
   onClose,
   onSuccess,
 }: Props) {
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [mode, setMode] = useState<"login" | "register" | "reset">(initialMode);
   const [email, setEmail] = useState("");
+  const [resetSent, setResetSent] = useState<{ sent: boolean; devToken?: string } | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +134,10 @@ export default function AuthGate({
     setBusy(true);
     setError(null);
     try {
+      if (mode === "reset") {
+        setResetSent(await requestReset(email));
+        return;
+      }
       const account =
         mode === "login" ? await login(email, password) : await register(email, password);
       onSuccess(account);
@@ -224,44 +230,114 @@ export default function AuthGate({
         </div>
 
         <form className="gate__form" onSubmit={submit}>
-          <label className="field">
-            <span className="field__label">{t("auth.email")}</span>
-            <input
-              ref={firstField}
-              className="input"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
+          {mode === "reset" ? (
+            <>
+              <p className="gate__reason">{t("auth.resetHint")}</p>
+              <label className="field">
+                <span className="field__label">{t("auth.email")}</span>
+                <input
+                  ref={firstField}
+                  className="input"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
 
-          <label className="field">
-            <span className="field__label">{t("auth.password")}</span>
-            <input
-              className="input"
-              type="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              required
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            {mode === "register" ? (
-              <span className="field__hint">{t("auth.passwordHint")}</span>
-            ) : null}
-          </label>
+              {resetSent ? (
+                <p className="gate__ok">
+                  {t("auth.resetSent")}
+                  {resetSent.devToken ? (
+                    <>
+                      {" "}
+                      <a className="dyn-link" href={`/reset?token=${resetSent.devToken}`}>
+                        {t("auth.resetDev")}
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
 
-          {error ? (
-            <p className="gate__error" role="alert">
-              {error}
-            </p>
-          ) : null}
+              {error ? (
+                <p className="gate__error" role="alert">
+                  {error}
+                </p>
+              ) : null}
 
-          <button type="submit" className="btn btn--primary gate__submit" disabled={busy}>
-            {busy ? t("auth.wait") : mode === "login" ? t("auth.login") : t("auth.register")}
-          </button>
+              <button type="submit" className="btn btn--primary gate__submit" disabled={busy}>
+                {busy ? t("auth.wait") : t("auth.resetSend")}
+              </button>
+
+              <button
+                type="button"
+                className="dyn-link gate__back"
+                onClick={() => {
+                  setMode("login");
+                  setResetSent(null);
+                  setError(null);
+                }}
+              >
+                {t("auth.back")}
+              </button>
+            </>
+          ) : (
+            <>
+              <label className="field">
+                <span className="field__label">{t("auth.email")}</span>
+                <input
+                  ref={firstField}
+                  className="input"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
+
+              <label className="field">
+                <span className="field__label">{t("auth.password")}</span>
+                <input
+                  className="input"
+                  type="password"
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                {mode === "register" ? (
+                  <span className="field__hint">{t("auth.passwordHint")}</span>
+                ) : null}
+              </label>
+
+              {error ? (
+                <p className="gate__error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+
+              <button type="submit" className="btn btn--primary gate__submit" disabled={busy}>
+                {busy ? t("auth.wait") : mode === "login" ? t("auth.login") : t("auth.register")}
+              </button>
+
+              {mode === "login" ? (
+                <button
+                  type="button"
+                  className="dyn-link gate__forgot"
+                  onClick={() => {
+                    setMode("reset");
+                    setError(null);
+                    setResetSent(null);
+                  }}
+                >
+                  {t("auth.forgot")}
+                </button>
+              ) : null}
+            </>
+          )}
         </form>
 
         {providers.google || providers.github ? (

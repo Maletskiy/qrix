@@ -10,7 +10,54 @@ export type Account = {
   email: string;
   name?: string;
   plan: string;
+  /** Есть ли пароль: у входа только через Google или GitHub его нет. */
+  hasPassword?: boolean;
 };
+
+/** Смена пароля из кабинета. */
+export async function changePassword(input: {
+  current?: string;
+  next: string;
+}): Promise<void> {
+  const res = await fetch("/api/auth/password", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new AuthError(400, "password", data.message ?? "Не удалось поменять пароль");
+  }
+}
+
+/** Запрос письма для сброса пароля. */
+export async function requestReset(
+  email: string
+): Promise<{ sent: boolean; devToken?: string }> {
+  const res = await fetch("/api/auth/reset/request", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw new AuthError(400, "reset", "Не удалось отправить письмо");
+  return (await res.json()) as { sent: boolean; devToken?: string };
+}
+
+/** Новый пароль по ссылке из письма. */
+export async function confirmReset(token: string, next: string): Promise<void> {
+  const res = await fetch("/api/auth/reset/confirm", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, next }),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new AuthError(400, "reset", data.message ?? "Ссылка устарела");
+  }
+}
 
 export class AuthError extends Error {
   constructor(

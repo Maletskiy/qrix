@@ -87,7 +87,12 @@ export function tokenHash(token: string): string {
   return createHash("sha256").update(`qrix-session:${token}`).digest("hex");
 }
 
-export function newUserId(): string {
+export /** SHA-256 строки в hex: токены сброса храним только хешем. */
+function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function newUserId(): string {
   return `u_${randomBytes(9).toString("base64url")}`;
 }
 
@@ -228,6 +233,78 @@ export async function endSession(store: Store, token: string): Promise<void> {
 }
 
 /** Публичная карточка пользователя: без хешей и служебных полей. */
-export function publicUser(user: User): { id: string; email: string; name?: string; plan: string } {
-  return { id: user.id, email: user.email, name: user.name, plan: user.plan };
+export function publicUser(user: User): {
+  id: string;
+  email: string;
+  name?: string;
+  plan: string;
+  hasPassword: boolean;
+} {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    plan: user.plan,
+    // по этому флагу кабинет понимает, просить текущий пароль или нет
+    hasPassword: Boolean(user.passHash),
+  };
+}
+
+
+/**
+ * Смена пароля.
+ *
+ * Если пароля нет (вход только через Google или GitHub), текущий не нужен:
+ * человек уже вошёл, он просто задаёт пароль для входа по почте.
+ */
+export async function changePassword(
+  store: Store,
+  user: User,
+  current: string,
+  next: string
+): Promise<void> {
+  if (next.length < 8) throw new AuthError(400, "password_short", "Пароль короче 8 символов");
+
+  if (user.passHash) {
+    if (!current) throw new AuthError(400, "password_required", "Нужен текущий пароль");
+    const ok = await verifyPassword(current, user.passHash);
+    if (!ok) throw new AuthError(401, "password_wrong", "Текущий пароль не подходит");
+  }
+
+  const updated: User = { ...user, passHash: await hashPassword(next) };
+  await store.putUser(updated);
+}
+
+/** Сброс пароля: выпускаем одноразовый токен на 30 минут. */
+export async function requestPasswordReset(
+  store: Store,
+  email: string
+): Promise<{ token?: string; userId?: string }> {
+  const normalized = email.trim().toLowerCase();
+  const user = await store.getUserByEmail(normalized);
+  // ответ одинаковый и когда почты нет: не выдаём, кто зарегистрирован
+  if (!user) return {};
+
+  const token = randomBytes(24).toString("base64url");
+  const hash = sha256(token);
+  await store.putReset(hash, user.id, Date.now() + 30 * 60_000);
+  return { token, userId: user.id };
+}
+
+/** Проверяет токен сброса и меняет пароль. */
+export async function confirmPasswordReset(
+  store: Store,
+  token: string,
+  next: string
+): Promise<void> {
+  if (next.length < 8) throw new AuthError(400, "password_short", "Пароль короче 8 символов");
+  const record = await store.takeReset(sha256(token));
+  if (!record) throw new AuthError(400, "reset_invalid", "Ссылка устарела или уже использована");
+
+  const user = await store.getUser(record.userId);
+  if (!user) throw new AuthError(400, "reset_invalid", "Ссылка устарела или уже использована");
+
+  await store.putUser({ ...user, passHash: await hashPassword(next) });
+  // все сессии закрываем: старый пароль больше не должен работать нигде
+  await store.dropUserSessions(user.id);
 }

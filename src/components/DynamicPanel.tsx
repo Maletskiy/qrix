@@ -11,6 +11,7 @@ import {
   type DynamicStats,
 } from "../lib/dynamic";
 import { track } from "../lib/analytics";
+import { currentUser, type Account } from "../lib/auth";
 import { copyText } from "../lib/export";
 import { plural, t } from "../lib/i18n";
 import { useI18n } from "../lib/i18n/useI18n";
@@ -75,6 +76,7 @@ export default function DynamicPanel({ payload, kind, refreshKey = 0 }: Props) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [account, setAccount] = useState<Account | null>(null);
   const [draftSlug, setDraftSlug] = useState("");
   const [slugOpen, setSlugOpen] = useState(false);
 
@@ -90,6 +92,10 @@ export default function DynamicPanel({ payload, kind, refreshKey = 0 }: Props) {
   const [stats, setStats] = useState<Record<string, DynamicStats>>({});
 
   const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    currentUser().then(setAccount).catch(() => setAccount(null));
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -218,6 +224,11 @@ export default function DynamicPanel({ payload, kind, refreshKey = 0 }: Props) {
   return (
     <Section title={t("dyn.title")} hint={t("dyn.hint")} collapsible>
       <div className="stack">
+        {account ? (
+          <a className="dyn-account" href="/account">
+            {t("account.title")} <span aria-hidden="true">→</span>
+          </a>
+        ) : null}
         <div className="dyn-summary">
           <span className="field__label">{t("dyn.sourceLabel")}</span>
           {payload.trim() ? (

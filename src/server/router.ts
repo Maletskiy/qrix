@@ -21,12 +21,15 @@ import {
 } from "./codes";
 import {
   AuthError,
+  changePassword,
+  confirmPasswordReset,
   endSession,
   login,
   loginWithGoogle,
   loginWithProvider,
-  normalizeEmail,
   publicUser,
+  requestPasswordReset,
+  normalizeEmail,
   register,
   userBySession,
   validateEmail,
@@ -35,6 +38,7 @@ import {
 import type { CodeKind } from "./schema";
 import { CODE_KINDS, SESSION_DAYS } from "./schema";
 import { verifyLicense, type LicensePayload } from "./license";
+import { sendResetEmail } from "./mail";
 import {
   applyPayment,
   billingState,
@@ -428,6 +432,43 @@ export function createHandler(env: Env): Handler {
           if (!me) throw new ApiError(401, "unauthorized", "Нужен вход в аккаунт");
           return me;
         };
+
+        // --- пароль: смена и сброс -----------------------------------
+        if (path === "/api/auth/password" && method === "POST") {
+          requireJson(req);
+          const user = requireUser();
+          const body = await readJson(req);
+          await changePassword(store, user, str(body.current) ?? "", str(body.next) ?? "");
+          json(res, 200, { ok: true });
+          return;
+        }
+
+        if (path === "/api/auth/reset/request" && method === "POST") {
+          requireJson(req);
+          const body = await readJson(req);
+          const email = (str(body.email) ?? "").trim().toLowerCase();
+          // отвечаем одинаково, даже если адреса нет: не раскрываем аккаунты
+          const reset = await requestPasswordReset(store, email);
+          const token = reset.token;
+          if (token) {
+            const link = `${base}/reset?token=${encodeURIComponent(token)}`;
+            const mail = await sendResetEmail(env, email, link);
+            const dev = env.NODE_ENV !== "production" || env.QR_RESET_DEBUG === "1";
+            json(res, 200, { ok: true, sent: mail.sent, devToken: dev ? token : undefined });
+            return;
+          }
+          json(res, 200, { ok: true, sent: false });
+          return;
+        }
+
+        if (path === "/api/auth/reset/confirm" && method === "POST") {
+          requireJson(req);
+          const body = await readJson(req);
+          await confirmPasswordReset(store, str(body.token) ?? "", str(body.next) ?? "");
+          json(res, 200, { ok: true });
+          return;
+        }
+
 
         // --- тарифы и счета ------------------------------------------
         if (path === "/api/billing/me" && method === "GET") {

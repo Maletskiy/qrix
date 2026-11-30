@@ -426,6 +426,7 @@ export function Segmented<T extends string>({
   wrap,
   stack,
   dense,
+  className,
 }: {
   value: T;
   options: { value: T; label: ReactNode; title?: string }[];
@@ -436,6 +437,8 @@ export function Segmented<T extends string>({
   stack?: boolean;
   /** плотный вариант для длинных списков: мельче шрифт, уже отступы */
   dense?: boolean;
+  /** дополнительный класс на контейнер: точечные правки на странице */
+  className?: string;
 }) {
   // Подложка переезжает под активный таб: меряем его позицию и ширину.
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -454,7 +457,8 @@ export function Segmented<T extends string>({
         "segmented" +
         (wrap ? " segmented--wrap" : "") +
         (stack ? " segmented--stack" : "") +
-        (dense ? " segmented--dense" : "")
+        (dense ? " segmented--dense" : "") +
+        (className ? ` ${className}` : "")
       }
       style={
         columns && !wrap

@@ -367,7 +367,7 @@ export const de: Dict = {
   "account.title": "Konto",
   "account.tabOverview": "Übersicht",
   "account.tabCodes": "Codes",
-  "account.tabBilling": "Zahlung",
+  "account.tabBilling": "Tarife und Zahlung",
   "account.tabSettings": "Einstellungen",
   "account.loading": "Wird geladen…",
   "account.planTitle": "Tarif",
@@ -404,5 +404,37 @@ export const de: Dict = {
   "account.pending": "wartet auf Zahlung",
   "account.settingsNote": "Die E-Mail dient der Anmeldung und Wiederherstellung. Kontolöschung läuft noch über den Support.",
   "account.errorGeneric": "Konto konnte nicht geladen werden",
+
+  "account.createUrl": "Adresse oder Text",
+
+  "account.createSlug": "Eigener Slug (optional)",
+
+  "account.create": "Code erstellen",
+
+  "account.limitReached": "Code-Limit erreicht. Lösche einen Code oder wechsle den Tarif.",
+
+  "account.passwordTitle": "Passwort",
+
+  "account.currentPassword": "Aktuelles Passwort",
+
+  "account.newPassword": "Neues Passwort",
+
+  "account.savePassword": "Passwort speichern",
+
+  "account.passwordSaved": "Passwort aktualisiert",
+
+  "reset.title": "Neues Passwort",
+  "reset.badLink": "Link abgelaufen oder bereits verwendet. Fordere im Anmeldefenster einen neuen an.",
+  "reset.done": "Passwort aktualisiert. Du kannst dich jetzt anmelden.",
+  "reset.toLogin": "Zur Anmeldung",
+  "reset.newPassword": "Neues Passwort",
+  "reset.save": "Passwort speichern",
+  "auth.forgot": "Passwort vergessen?",
+  "auth.resetTitle": "Passwort zurücksetzen",
+  "auth.resetHint": "Wir senden einen Link per E-Mail. Er gilt 30 Minuten.",
+  "auth.resetSend": "Link senden",
+  "auth.resetSent": "Wenn es diese E-Mail gibt, ist der Brief unterwegs.",
+  "auth.resetDev": "Testlink",
+  "auth.back": "Zurück zur Anmeldung",
 
 };

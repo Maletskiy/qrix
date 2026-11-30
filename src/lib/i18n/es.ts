@@ -367,7 +367,7 @@ export const es: Dict = {
   "account.title": "Cuenta",
   "account.tabOverview": "Resumen",
   "account.tabCodes": "Códigos",
-  "account.tabBilling": "Pago",
+  "account.tabBilling": "Planes y pago",
   "account.tabSettings": "Ajustes",
   "account.loading": "Cargando…",
   "account.planTitle": "Plan",
@@ -404,5 +404,37 @@ export const es: Dict = {
   "account.pending": "pendiente",
   "account.settingsNote": "El correo sirve para entrar y recuperar el acceso. La eliminación de la cuenta aún pasa por soporte.",
   "account.errorGeneric": "No se pudo cargar la cuenta",
+
+  "account.createUrl": "URL o texto",
+
+  "account.createSlug": "Enlace corto (opcional)",
+
+  "account.create": "Crear un código",
+
+  "account.limitReached": "Límite de códigos alcanzado. Elimina uno o cambia de plan.",
+
+  "account.passwordTitle": "Contraseña",
+
+  "account.currentPassword": "Contraseña actual",
+
+  "account.newPassword": "Nueva contraseña",
+
+  "account.savePassword": "Guardar contraseña",
+
+  "account.passwordSaved": "Contraseña actualizada",
+
+  "reset.title": "Nueva contraseña",
+  "reset.badLink": "El enlace caducó o ya se usó. Pide otro en la ventana de acceso.",
+  "reset.done": "Contraseña actualizada. Ya puedes entrar.",
+  "reset.toLogin": "Ir al acceso",
+  "reset.newPassword": "Nueva contraseña",
+  "reset.save": "Guardar contraseña",
+  "auth.forgot": "¿Olvidaste la contraseña?",
+  "auth.resetTitle": "Recuperar contraseña",
+  "auth.resetHint": "Enviaremos un enlace por correo. Dura 30 minutos.",
+  "auth.resetSend": "Enviar enlace",
+  "auth.resetSent": "Si ese correo existe, el mensaje ya va en camino.",
+  "auth.resetDev": "Enlace de prueba",
+  "auth.back": "Volver al acceso",
 
 };

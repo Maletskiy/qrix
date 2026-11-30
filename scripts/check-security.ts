@@ -189,6 +189,100 @@ async function main(): Promise<void> {
     });
     ok("не-JSON мутация отклонена", form.status === 415, String(form.status));
 
+    // --- сброс пароля ------------------------------------------------------
+    const resetUser = await fetch(`${origin}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "reset@example.com", password: "старый-пароль" }),
+    });
+    const resetCookie = (resetUser.headers.get("set-cookie") ?? "").split(";")[0];
+
+    const resetReq = (await (
+      await fetch(`${origin}/api/auth/reset/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "reset@example.com" }),
+      })
+    ).json()) as { ok: boolean; devToken?: string };
+    ok("сброс: запрос принят", resetReq.ok === true);
+    ok("сброс: токен выдан в разработке", Boolean(resetReq.devToken));
+
+    const unknownReset = (await (
+      await fetch(`${origin}/api/auth/reset/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "нет-такой@example.com" }),
+      })
+    ).json()) as { ok: boolean; devToken?: string };
+    ok("сброс: чужая почта не выдаёт токен", unknownReset.ok === true && !unknownReset.devToken);
+
+    const badReset = await fetch(`${origin}/api/auth/reset/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: "мусор", next: "новый-пароль" }),
+    });
+    ok("сброс: мусорный токен отклонён", badReset.status === 400, String(badReset.status));
+
+    const goodReset = await fetch(`${origin}/api/auth/reset/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetReq.devToken, next: "новый-пароль" }),
+    });
+    ok("сброс: токен сработал", goodReset.status === 200, String(goodReset.status));
+
+    const reuseReset = await fetch(`${origin}/api/auth/reset/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetReq.devToken, next: "ещё-пароль" }),
+    });
+    ok("сброс: токен одноразовый", reuseReset.status === 400, String(reuseReset.status));
+
+    const oldLogin2 = await fetch(`${origin}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "reset@example.com", password: "старый-пароль" }),
+    });
+    ok("сброс: старый пароль не работает", oldLogin2.status === 401, String(oldLogin2.status));
+
+    const oldSession = await fetch(`${origin}/api/auth/me`, { headers: { Cookie: resetCookie } });
+    ok("сброс: старые сессии закрыты", oldSession.status === 401, String(oldSession.status));
+
+    // --- смена пароля из кабинета ------------------------------------------
+    const reg2 = await fetch(`${origin}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "change@example.com", password: "пароль-12345" }),
+    });
+    const cookie2 = (reg2.headers.get("set-cookie") ?? "").split(";")[0];
+
+    const wrongCurrent = await fetch(`${origin}/api/auth/password`, {
+      method: "POST",
+      headers: { Cookie: cookie2, "Content-Type": "application/json" },
+      body: JSON.stringify({ current: "неверный", next: "новый-пароль" }),
+    });
+    ok("смена пароля: неверный текущий — 401", wrongCurrent.status === 401, String(wrongCurrent.status));
+
+    const shortNext = await fetch(`${origin}/api/auth/password`, {
+      method: "POST",
+      headers: { Cookie: cookie2, "Content-Type": "application/json" },
+      body: JSON.stringify({ current: "пароль-12345", next: "корот" }),
+    });
+    ok("смена пароля: короткий новый — 400", shortNext.status === 400, String(shortNext.status));
+
+    const changed = await fetch(`${origin}/api/auth/password`, {
+      method: "POST",
+      headers: { Cookie: cookie2, "Content-Type": "application/json" },
+      body: JSON.stringify({ current: "пароль-12345", next: "совсем-новый-пароль" }),
+    });
+    ok("смена пароля: успешная", changed.status === 200, String(changed.status));
+
+    const newLogin2 = await fetch(`${origin}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "change@example.com", password: "совсем-новый-пароль" }),
+    });
+    ok("смена пароля: новый работает", newLogin2.status === 200, String(newLogin2.status));
+
     // --- заголовки безопасности ------------------------------------------
     const payload = await fetch(`${origin}/d/${body.code.slug}`);
     ok("страница кода: nosniff", payload.headers.get("x-content-type-options") === "nosniff");

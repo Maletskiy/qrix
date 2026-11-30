@@ -300,6 +300,7 @@ var FileStore = class {
         userCodes: parsed.userCodes ?? {},
         invoices: parsed.invoices ?? {},
         userInvoices: parsed.userInvoices ?? {},
+        resets: parsed.resets ?? {},
         days: parsed.days ?? {},
         visits: parsed.visits ?? {},
         limits: parsed.limits ?? {}
@@ -313,6 +314,7 @@ var FileStore = class {
         userCodes: {},
         invoices: {},
         userInvoices: {},
+        resets: {},
         days: {},
         visits: {},
         limits: {}
@@ -362,6 +364,23 @@ var FileStore = class {
   async removeUserCode(userId, slug) {
     const list = this.state.userCodes[userId] ?? [];
     this.state.userCodes[userId] = list.filter((s) => s !== slug);
+    await this.flush();
+  }
+  async putReset(tokenHash2, userId, expires) {
+    this.state.resets[tokenHash2] = { userId, expires };
+    await this.flush();
+  }
+  async takeReset(tokenHash2) {
+    const record = this.state.resets[tokenHash2];
+    if (!record) return null;
+    delete this.state.resets[tokenHash2];
+    await this.flush();
+    return record.expires > Date.now() ? record : null;
+  }
+  async dropUserSessions(userId) {
+    for (const [hash, session] of Object.entries(this.state.sessions)) {
+      if (session.userId === userId) delete this.state.sessions[hash];
+    }
     await this.flush();
   }
   async putInvoice(invoice) {
@@ -542,6 +561,26 @@ var RedisStore = class {
   async removeUserCode(userId, slug) {
     await this.single(["SREM", `ucodes:${userId}`, slug]);
   }
+  async putReset(tokenHash2, userId, expires) {
+    await this.single(["SET", `reset:${tokenHash2}`, JSON.stringify({ userId, expires }), "PX", String(30 * 6e4)]);
+  }
+  async takeReset(tokenHash2) {
+    const raw = await this.single(["GETDEL", `reset:${tokenHash2}`]);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed.expires > Date.now() ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  async dropUserSessions(userId) {
+    const list = await this.single(["SMEMBERS", `usess:${userId}`]);
+    const commands = [];
+    for (const hash of list ?? []) commands.push(["DEL", `sess:${hash}`]);
+    commands.push(["DEL", `usess:${userId}`]);
+    await this.pipeline(commands);
+  }
   async putInvoice(invoice) {
     const fields = [
       "v",
@@ -657,7 +696,9 @@ var RedisStore = class {
         "expiresAt",
         String(session.expiresAt)
       ],
-      ["EXPIRE", `sess:${tokenHash2}`, ttl]
+      ["EXPIRE", `sess:${tokenHash2}`, ttl],
+      ["SADD", `usess:${session.userId}`, tokenHash2],
+      ["EXPIRE", `usess:${session.userId}`, ttl]
     ]);
   }
   async getSession(tokenHash2) {
@@ -994,6 +1035,9 @@ function verifyPassword(password, stored) {
 function tokenHash(token) {
   return createHash("sha256").update(`qrix-session:${token}`).digest("hex");
 }
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
 function newUserId() {
   return `u_${randomBytes2(9).toString("base64url")}`;
 }
@@ -1090,7 +1134,42 @@ async function endSession(store, token) {
   if (token) await store.deleteSession(tokenHash(token));
 }
 function publicUser(user) {
-  return { id: user.id, email: user.email, name: user.name, plan: user.plan };
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    plan: user.plan,
+    // по этому флагу кабинет понимает, просить текущий пароль или нет
+    hasPassword: Boolean(user.passHash)
+  };
+}
+async function changePassword(store, user, current, next) {
+  if (next.length < 8) throw new AuthError(400, "password_short", "\u041F\u0430\u0440\u043E\u043B\u044C \u043A\u043E\u0440\u043E\u0447\u0435 8 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432");
+  if (user.passHash) {
+    if (!current) throw new AuthError(400, "password_required", "\u041D\u0443\u0436\u0435\u043D \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u043F\u0430\u0440\u043E\u043B\u044C");
+    const ok = await verifyPassword(current, user.passHash);
+    if (!ok) throw new AuthError(401, "password_wrong", "\u0422\u0435\u043A\u0443\u0449\u0438\u0439 \u043F\u0430\u0440\u043E\u043B\u044C \u043D\u0435 \u043F\u043E\u0434\u0445\u043E\u0434\u0438\u0442");
+  }
+  const updated = { ...user, passHash: await hashPassword(next) };
+  await store.putUser(updated);
+}
+async function requestPasswordReset(store, email) {
+  const normalized = email.trim().toLowerCase();
+  const user = await store.getUserByEmail(normalized);
+  if (!user) return {};
+  const token = randomBytes2(24).toString("base64url");
+  const hash = sha256(token);
+  await store.putReset(hash, user.id, Date.now() + 30 * 6e4);
+  return { token, userId: user.id };
+}
+async function confirmPasswordReset(store, token, next) {
+  if (next.length < 8) throw new AuthError(400, "password_short", "\u041F\u0430\u0440\u043E\u043B\u044C \u043A\u043E\u0440\u043E\u0447\u0435 8 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432");
+  const record = await store.takeReset(sha256(token));
+  if (!record) throw new AuthError(400, "reset_invalid", "\u0421\u0441\u044B\u043B\u043A\u0430 \u0443\u0441\u0442\u0430\u0440\u0435\u043B\u0430 \u0438\u043B\u0438 \u0443\u0436\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0430");
+  const user = await store.getUser(record.userId);
+  if (!user) throw new AuthError(400, "reset_invalid", "\u0421\u0441\u044B\u043B\u043A\u0430 \u0443\u0441\u0442\u0430\u0440\u0435\u043B\u0430 \u0438\u043B\u0438 \u0443\u0436\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0430");
+  await store.putUser({ ...user, passHash: await hashPassword(next) });
+  await store.dropUserSessions(user.id);
 }
 
 // src/server/license.ts
@@ -1124,6 +1203,40 @@ function verifyLicense(token, secret, now = Date.now()) {
   }
   if (payload.until && payload.until * 1e3 < now) return { ok: false, reason: "expired" };
   return { ok: true, payload };
+}
+
+// src/server/mail.ts
+async function sendResetEmail(env, to, link) {
+  const key = env.RESEND_API_KEY;
+  const from = env.MAIL_FROM ?? "Qrix <noreply@qr-ix.com>";
+  if (!key) return { sent: false, reason: "no_key" };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        subject: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0435 \u043F\u0430\u0440\u043E\u043B\u044F Qrix",
+        text: [
+          "\u041A\u0442\u043E-\u0442\u043E \u0437\u0430\u043F\u0440\u043E\u0441\u0438\u043B \u0441\u0431\u0440\u043E\u0441 \u043F\u0430\u0440\u043E\u043B\u044F \u0434\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u0430\u0434\u0440\u0435\u0441\u0430.",
+          "",
+          "\u0427\u0442\u043E\u0431\u044B \u0437\u0430\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u044B\u0439 \u043F\u0430\u0440\u043E\u043B\u044C, \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0441\u0441\u044B\u043B\u043A\u0443:",
+          link,
+          "",
+          "\u0421\u0441\u044B\u043B\u043A\u0430 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 30 \u043C\u0438\u043D\u0443\u0442 \u0438 \u0441\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u0435\u0442 \u043E\u0434\u0438\u043D \u0440\u0430\u0437.",
+          "\u0415\u0441\u043B\u0438 \u0432\u044B \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u0440\u043E\u0441\u0438\u043B\u0438, \u043F\u0440\u043E\u0441\u0442\u043E \u0438\u0433\u043D\u043E\u0440\u0438\u0440\u0443\u0439\u0442\u0435 \u043F\u0438\u0441\u044C\u043C\u043E."
+        ].join("\n")
+      })
+    });
+    if (!res.ok) return { sent: false, reason: `status_${res.status}` };
+    return { sent: true };
+  } catch {
+    return { sent: false, reason: "network" };
+  }
 }
 
 // src/server/billing.ts
@@ -1521,6 +1634,37 @@ function createHandler(env) {
           if (!me) throw new ApiError(401, "unauthorized", "\u041D\u0443\u0436\u0435\u043D \u0432\u0445\u043E\u0434 \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442");
           return me;
         };
+        if (path === "/api/auth/password" && method === "POST") {
+          requireJson(req);
+          const user = requireUser();
+          const body = await readJson(req);
+          await changePassword(store, user, str(body.current) ?? "", str(body.next) ?? "");
+          json(res, 200, { ok: true });
+          return;
+        }
+        if (path === "/api/auth/reset/request" && method === "POST") {
+          requireJson(req);
+          const body = await readJson(req);
+          const email = (str(body.email) ?? "").trim().toLowerCase();
+          const reset = await requestPasswordReset(store, email);
+          const token2 = reset.token;
+          if (token2) {
+            const link = `${base}/reset?token=${encodeURIComponent(token2)}`;
+            const mail = await sendResetEmail(env, email, link);
+            const dev = env.NODE_ENV !== "production" || env.QR_RESET_DEBUG === "1";
+            json(res, 200, { ok: true, sent: mail.sent, devToken: dev ? token2 : void 0 });
+            return;
+          }
+          json(res, 200, { ok: true, sent: false });
+          return;
+        }
+        if (path === "/api/auth/reset/confirm" && method === "POST") {
+          requireJson(req);
+          const body = await readJson(req);
+          await confirmPasswordReset(store, str(body.token) ?? "", str(body.next) ?? "");
+          json(res, 200, { ok: true });
+          return;
+        }
         if (path === "/api/billing/me" && method === "GET") {
           const user = requireUser();
           json(res, 200, await billingState(store, user));
