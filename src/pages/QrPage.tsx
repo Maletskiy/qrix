@@ -30,6 +30,8 @@ type Props = {
   /** Показывать ли динамические QR: в проде пока выключены. */
   showDynamic: boolean;
   account: Account | null;
+  /** Встроенный режим для кабинета: без своего <main> и без вопросов внизу. */
+  embedded?: boolean;
 };
 
 /** Страница QR: настройки слева, живое превью справа. */
@@ -41,6 +43,7 @@ export default function QrPage({
   requireAuth,
   showDynamic,
   account,
+  embedded = false,
 }: Props) {
   const { lang } = useI18n();
 
@@ -82,9 +85,8 @@ export default function QrPage({
     }, t("auth.reasonDynamic"));
   };
 
-  return (
-    <>
-    <main className="layout">
+  const studio = (
+    <div className={"layout" + (embedded ? " layout--embedded" : "")}>
       <div className="layout__controls">
         <ContentPanel config={config} onChange={onChange} onReset={onReset} />
         <LogoPanel config={config} onChange={onChange} />
@@ -154,8 +156,14 @@ export default function QrPage({
           </section>
         ) : null}
       </aside>
-    </main>
+    </div>
+  );
 
+  return (
+    <>
+      {embedded ? studio : <main className="layout">{studio}</main>}
+
+      {embedded ? null : (
       <Faq
         title="faq.qrTitle"
         items={[
@@ -169,6 +177,7 @@ export default function QrPage({
           { q: "faq.qr8q", a: "faq.qr8a" },
         ]}
       />
+      )}
     </>
   );
 }

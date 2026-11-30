@@ -365,6 +365,7 @@ export const es: Dict = {
   "faq.bc8a": "Sí, al imprimir y al escanear: los datos van en las barras. Solo el sistema de inventario que recibe los escaneos necesita conexión.",
 
   "account.title": "Cuenta",
+  "account.tabCreate": "Crear",
   "account.tabOverview": "Resumen",
   "account.tabCodes": "Códigos",
   "account.tabBilling": "Planes y pago",

@@ -198,7 +198,11 @@ export default function App() {
             setAccount(null);
             navigate("qr");
           }}
-          onGoToGenerator={() => navigate("qr")}
+          config={config}
+          onConfigChange={onChange}
+          onConfigReset={() => setConfig(defaultConfig)}
+          requireAuth={requireAuth}
+          showDynamic={showDynamic}
         />
       ) : (
         <BarcodePage />

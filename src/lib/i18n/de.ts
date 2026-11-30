@@ -365,6 +365,7 @@ export const de: Dict = {
   "faq.bc8a": "Ja, beim Drucken wie beim Scannen: Die Daten stecken in den Strichen. Nur das Lagersystem, das die Scans annimmt, braucht eine Verbindung.",
 
   "account.title": "Konto",
+  "account.tabCreate": "Erstellen",
   "account.tabOverview": "Übersicht",
   "account.tabCodes": "Codes",
   "account.tabBilling": "Tarife und Zahlung",

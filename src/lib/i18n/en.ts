@@ -364,6 +364,7 @@ export const en: Dict = {
   "faq.bc8a": "Yes, both when printing and when scanning: the data is in the bars. Only the inventory system receiving the scans needs a connection.",
 
   "account.title": "Account",
+  "account.tabCreate": "Create",
   "account.tabOverview": "Overview",
   "account.tabCodes": "Codes",
   "account.tabBilling": "Plans & billing",

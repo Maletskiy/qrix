@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Segmented, Section } from "../components/ui";
 import { plural, t } from "../lib/i18n";
 import { useI18n } from "../lib/i18n/useI18n";
-import type { Account } from "../lib/auth";
 import {
   billingState,
   createInvoice,
@@ -21,16 +20,24 @@ import {
   updateDynamicCode,
   type DynamicCode,
 } from "../lib/dynamic";
-import { changePassword } from "../lib/auth";
+import { changePassword, type Account } from "../lib/auth";
+import QrPage from "./QrPage";
+import type { QrConfig } from "../lib/config";
 import AnimatedNumber from "../components/AnimatedNumber";
 
-type Tab = "overview" | "codes" | "billing" | "settings";
+type Tab = "create" | "overview" | "codes" | "billing" | "settings";
 
 type Props = {
   account: Account;
   onSignOut: () => void;
-  /** Открыть генератор, чтобы создать код. */
-  onGoToGenerator: () => void;
+  /** Генератор живёт внутри кабинета: конфигурация приходит из App. */
+  config: QrConfig;
+  onConfigChange: (patch: Partial<QrConfig>) => void;
+  onConfigReset: () => void;
+  requireAuth: (action: () => void, reason?: string) => void;
+  showDynamic: boolean;
+  /** Первый раздел: сразу генератор, без перехода на главную. */
+  initialTab?: Tab;
 };
 
 /**
@@ -40,9 +47,18 @@ type Props = {
  * `/api/codes`, счета — `/api/billing/invoices`. Ничего не дублируем в
  * localStorage: кабинет должен показывать то же, что видит сервер.
  */
-export default function AccountPage({ account, onSignOut, onGoToGenerator }: Props) {
+export default function AccountPage({
+  account,
+  onSignOut,
+  config,
+  onConfigChange,
+  onConfigReset,
+  requireAuth,
+  showDynamic,
+  initialTab = "create",
+}: Props) {
   const { lang } = useI18n();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [state, setState] = useState<BillingState | null>(null);
   const [codes, setCodes] = useState<DynamicCode[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -81,6 +97,12 @@ export default function AccountPage({ account, onSignOut, onGoToGenerator }: Pro
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
+
+  // вернулись из студии — список кодов и расход должны быть свежими
+  useEffect(() => {
+    if (tab === "codes" || tab === "overview") void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   const buy = async (plan: PlanId) => {
     if (!plan || plan === "free" || busy) return;
@@ -176,6 +198,7 @@ export default function AccountPage({ account, onSignOut, onGoToGenerator }: Pro
         className="account-tabs"
         value={tab}
         options={[
+          { value: "create", label: t("account.tabCreate") },
           { value: "overview", label: t("account.tabOverview") },
           { value: "codes", label: `${t("account.tabCodes")}${state ? ` · ${state.usage.codes}` : ""}` },
           { value: "billing", label: t("account.tabBilling") },
@@ -186,6 +209,19 @@ export default function AccountPage({ account, onSignOut, onGoToGenerator }: Pro
 
       {error ? <p className="account__error">{error}</p> : null}
       {loading && !state ? <p className="account__loading">{t("account.loading")}</p> : null}
+
+      {tab === "create" ? (
+        <QrPage
+          config={config}
+          onChange={onConfigChange}
+          onReset={onConfigReset}
+          signedIn
+          requireAuth={requireAuth}
+          showDynamic={showDynamic}
+          account={account}
+          embedded
+        />
+      ) : null}
 
       {tab === "overview" && state ? (
         <>
@@ -219,7 +255,7 @@ export default function AccountPage({ account, onSignOut, onGoToGenerator }: Pro
               </div>
 
               <div className="account-plan__actions">
-                <button type="button" className="btn btn--primary" onClick={onGoToGenerator}>
+                <button type="button" className="btn btn--primary" onClick={() => setTab("create")}>
                   {t("account.createCode")}
                 </button>
                 {state.plan !== "business" ? (

@@ -365,6 +365,7 @@ export const fr: Dict = {
   "faq.bc8a": "Oui, à l'impression comme au scan : les données sont dans les barres. Seul le système d'inventaire qui reçoit les scans a besoin d'une connexion.",
 
   "account.title": "Compte",
+  "account.tabCreate": "Créer",
   "account.tabOverview": "Aperçu",
   "account.tabCodes": "Codes",
   "account.tabBilling": "Formules et paiement",
