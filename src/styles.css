@@ -3624,3 +3624,49 @@ select.input {
     font-size: 0.8rem;
   }
 }
+
+
+/* ---------- цифровой барабан (как на triis.ru) ---------- */
+
+.roll {
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+}
+
+.roll__digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: baseline;
+  contain: layout paint style;
+}
+
+.roll__strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.roll__slot {
+  display: block;
+  height: 1em;
+  line-height: 1;
+}
+
+.roll__static {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll__strip {
+    transition: none;
+  }
+}
