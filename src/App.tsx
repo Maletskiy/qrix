@@ -3,6 +3,7 @@ import AuthGate from "./components/AuthGate";
 import { currentUser, logout, type Account } from "./lib/auth";
 import QrPage from "./pages/QrPage";
 import BarcodePage from "./pages/BarcodePage";
+import AccountPage from "./pages/AccountPage";
 import { defaultConfig, configFromQuery } from "./lib/config";
 import type { QrConfig } from "./lib/config";
 import { isAnalyticsConfigured, track } from "./lib/analytics";
@@ -17,9 +18,10 @@ const TABS: { route: Route; key: "nav.qr" | "nav.barcode" }[] = [
   { route: "barcode", key: "nav.barcode" },
 ];
 
-const TITLES: Record<Route, "app.tagline" | "bc.title"> = {
+const TITLES: Record<Route, "app.tagline" | "bc.title" | "account.title"> = {
   qr: "app.tagline",
   barcode: "bc.title",
+  account: "account.title",
 };
 
 export default function App() {
@@ -133,19 +135,16 @@ export default function App() {
           {/* вход/аккаунт: слева от языков, чтобы не спорить с табами */}
           {!showDynamic ? null : account ? (
             <span className="account">
+              <button
+                type="button"
+                className="btn btn--ghost account__open"
+                onClick={() => navigate("account")}
+              >
+                {t("account.title")}
+              </button>
               <span className="account__email" title={account.email}>
                 {account.email}
               </span>
-              <button
-                type="button"
-                className="btn btn--ghost account__out"
-                onClick={async () => {
-                  await logout();
-                  setAccount(null);
-                }}
-              >
-                {t("auth.logout")}
-              </button>
             </span>
           ) : (
             <button type="button" className="btn btn--ghost" onClick={() => setGateOpen(true)}>
@@ -193,6 +192,16 @@ export default function App() {
           requireAuth={requireAuth}
           showDynamic={showDynamic}
           account={account}
+        />
+      ) : route === "account" && account ? (
+        <AccountPage
+          account={account}
+          onSignOut={async () => {
+            await logout();
+            setAccount(null);
+            navigate("qr");
+          }}
+          onGoToGenerator={() => navigate("qr")}
         />
       ) : (
         <BarcodePage />

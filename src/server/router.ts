@@ -24,6 +24,7 @@ import {
   endSession,
   login,
   loginWithGoogle,
+  loginWithProvider,
   normalizeEmail,
   publicUser,
   register,
@@ -277,7 +278,12 @@ export function createHandler(env: Env): Handler {
         const me = token ? await userBySession(store, token) : null;
 
         if (path === "/api/health" && method === "GET") {
-          json(res, 200, { ok: true, store: store.kind, google: Boolean(env.GOOGLE_CLIENT_ID) });
+          json(res, 200, {
+            ok: true,
+            store: store.kind,
+            google: Boolean(env.GOOGLE_CLIENT_ID),
+            github: Boolean(env.GITHUB_CLIENT_ID),
+          });
           return;
         }
 
@@ -364,6 +370,52 @@ export function createHandler(env: Env): Handler {
           const result = await loginWithGoogle(store, profile);
           res.writeHead(302, {
             Location: `${base}/dynamic`,
+            "Set-Cookie": cookieFor(result.token, SESSION_DAYS * 86400, host),
+            "Cache-Control": "no-store",
+          });
+          res.end();
+          return;
+        }
+
+        // --- GitHub OAuth -------------------------------------------
+        if (path === "/api/auth/github" && method === "GET") {
+          if (!env.GITHUB_CLIENT_ID) {
+            throw new ApiError(501, "github_off", "Вход через GitHub не настроен");
+          }
+          const state = randomState();
+          const redirect = `${base}/api/auth/github/callback`;
+          const target =
+            "https://github.com/login/oauth/authorize?" +
+            new URLSearchParams({
+              client_id: env.GITHUB_CLIENT_ID,
+              redirect_uri: redirect,
+              scope: "read:user user:email",
+              state,
+              allow_signup: "true",
+            }).toString();
+          res.writeHead(302, {
+            Location: target,
+            "Set-Cookie": `qrix_oauth_state=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`,
+            "Cache-Control": "no-store",
+          });
+          res.end();
+          return;
+        }
+
+        if (path === "/api/auth/github/callback" && method === "GET") {
+          const code = url.searchParams.get("code") ?? "";
+          const state = url.searchParams.get("state") ?? "";
+          const expected = readCookie(req, "qrix_oauth_state");
+          if (!code || !state || !expected || state !== expected) {
+            throw new ApiError(400, "oauth_state", "Сессия входа истекла, попробуйте снова");
+          }
+          if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+            throw new ApiError(501, "github_off", "Вход через GitHub не настроен");
+          }
+          const profile = await githubProfile(code, `${base}/api/auth/github/callback`, env);
+          const result = await loginWithProvider(store, "github", profile);
+          res.writeHead(302, {
+            Location: `${base}/`,
             "Set-Cookie": cookieFor(result.token, SESSION_DAYS * 86400, host),
             "Cache-Control": "no-store",
           });
@@ -685,6 +737,47 @@ async function googleProfile(
     throw new ApiError(403, "google_email", "Почта в Google не подтверждена");
   }
   return { googleId: info.sub, email: info.email, name: info.name };
+}
+
+/** Профиль GitHub: id, почта и имя. Почту берём только подтверждённую. */
+async function githubProfile(
+  code: string,
+  redirectUri: string,
+  env: Env
+): Promise<{ providerId: string; email: string; name?: string }> {
+  const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      client_id: env.GITHUB_CLIENT_ID,
+      client_secret: env.GITHUB_CLIENT_SECRET,
+      code,
+      redirect_uri: redirectUri,
+    }),
+  });
+  if (!tokenRes.ok) throw new ApiError(401, "github_token", "GitHub не подтвердил вход");
+  const token = (await tokenRes.json()) as { access_token?: string; error?: string };
+  if (!token.access_token) throw new ApiError(401, "github_token", "GitHub не подтвердил вход");
+
+  const auth = { Authorization: `Bearer ${token.access_token}`, Accept: "application/vnd.github+json" };
+  const userRes = await fetch("https://api.github.com/user", { headers: auth });
+  if (!userRes.ok) throw new ApiError(401, "github_profile", "Не удалось получить профиль GitHub");
+  const user = (await userRes.json()) as { id?: number; login?: string; name?: string | null };
+
+  // почта может быть скрыта в профиле — тогда берём из списка адресов
+  let email = "";
+  const emailsRes = await fetch("https://api.github.com/user/emails", { headers: auth });
+  if (emailsRes.ok) {
+    const emails = (await emailsRes.json()) as { email: string; primary: boolean; verified: boolean }[];
+    email = emails.find((e) => e.primary && e.verified)?.email ?? "";
+  }
+  if (!email && user.login) {
+    // GitHub всегда выдаёт служебный адрес для аккаунтов со скрытой почтой
+    email = `${user.id}+${user.login}@users.noreply.github.com`;
+  }
+  if (!user.id || !email) throw new ApiError(401, "github_profile", "В профиле GitHub нет почты");
+
+  return { providerId: String(user.id), email, name: user.name ?? user.login ?? undefined };
 }
 
 function shell(title: string, text: string): string {

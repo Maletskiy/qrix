@@ -467,6 +467,7 @@ export class RedisStore implements Store {
       email: map.email,
       passHash: map.passHash || undefined,
       googleId: map.googleId || undefined,
+      githubId: map.githubId || undefined,
       name: map.name || undefined,
       plan: (map.plan as User["plan"]) ?? "free",
       until: map.until ? Number(map.until) : undefined,
@@ -492,6 +493,7 @@ export class RedisStore implements Store {
     ];
     if (user.passHash) fields.push("passHash", user.passHash);
     if (user.googleId) fields.push("googleId", user.googleId);
+    if (user.githubId) fields.push("githubId", user.githubId);
     if (user.name) fields.push("name", user.name);
     if (user.until) fields.push("until", String(user.until));
     await this.single(["HSET", `user:${user.id}`, ...fields]);

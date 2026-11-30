@@ -2747,6 +2747,8 @@ select.input {
 .gate__dialog {
   position: relative;
   width: min(26rem, 100%);
+  /* высоту задаёт скрипт по содержимому, чтобы смена таба шла плавно */
+  transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   max-height: calc(100vh - 2.5rem);
   overflow: auto;
   scrollbar-width: none;
@@ -2790,7 +2792,7 @@ select.input {
 }
 
 .gate__title {
-  margin: 0 0 0.4rem;
+  margin: 0 0 1rem;
   font-size: 1.2rem;
   font-weight: 500;
 }
@@ -2803,16 +2805,34 @@ select.input {
 }
 
 .gate__tabs {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  margin-bottom: 1.1rem;
+  margin-bottom: 1.25rem;
   border: 1px solid var(--line);
   border-radius: 0.625rem;
   background: var(--panel-2);
 }
 
+/* подложка переезжает под активный таб, как в остальных переключателях */
+.gate__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 0.45rem;
+  background: #ffffff;
+  pointer-events: none;
+  z-index: 0;
+  will-change: width, transform;
+  transition:
+    transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+    width 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .gate__tab {
+  position: relative;
+  z-index: 1;
   padding: 0.42rem 0.85rem;
   border: 0;
   border-radius: 0.45rem;
@@ -2821,18 +2841,19 @@ select.input {
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
-  transition: background 0.24s cubic-bezier(0.4, 0, 0.2, 1), color 0.24s ease;
+  transition: color 0.24s ease;
 }
 
 .gate__tab.is-active {
-  background: #ffffff;
+  /* фон рисует подложка */
+  background: transparent;
   color: var(--accent-ink);
 }
 
 .gate__form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .gate__error {
@@ -2862,7 +2883,13 @@ select.input {
   background: var(--line);
 }
 
-.gate__google {
+.gate__providers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.gate__provider {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2874,16 +2901,9 @@ select.input {
   color: #1a1a1a;
 }
 
-.gate__google:hover:not(:disabled) {
+.gate__provider:hover:not(:disabled) {
   background: #f1f1f1;
   border-color: #f1f1f1;
-}
-
-.gate__note {
-  margin: 1.1rem 0 0;
-  font-size: 0.74rem;
-  line-height: 1.45;
-  color: var(--dim);
 }
 
 /* ---------- призыв «сделать динамическим» ---------- */
@@ -2994,7 +3014,8 @@ select.input {
 @media (prefers-reduced-motion: reduce) {
   .gate,
   .gate__dialog,
-  .gate__tab {
+  .gate__tab,
+  .gate__thumb {
     transition: none;
   }
 }
@@ -3189,4 +3210,292 @@ select.input {
   .faq-row__icon {
     transition: none;
   }
+}
+
+/* ---------- личный кабинет ---------- */
+
+/* отдельное имя: .account в шапке — блок с почтой и кнопкой */
+.account-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.25rem;
+  max-width: 62rem;
+}
+
+.account__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* длинная почта не должна растягивать строку и давать горизонтальный скролл */
+.account__head > div {
+  min-width: 0;
+}
+
+.account__title {
+  margin: 0 0 0.3rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.account-page__email {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account__open {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account__error {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 107, 107, 0.08);
+  color: var(--bad);
+  font-size: 0.85rem;
+}
+
+.account__loading,
+.account__empty {
+  margin: 0;
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+
+.account__note {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+/* тариф и расход */
+.account-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.account-plan__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.account-plan__badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(209, 254, 23, 0.14);
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.account-plan__until {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.account-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.account-usage__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.account-usage__row strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.account-usage__bar {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.account-usage__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.account-plan__actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* списки */
+.account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.account-list__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.account-list__row code {
+  color: var(--ink);
+  font-family: var(--mono);
+}
+
+/* коды */
+.account-codes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.account-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+}
+
+.account-code.is-paused {
+  opacity: 0.6;
+}
+
+.account-code__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.account-code__slug {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.account-code__target {
+  font-size: 0.78rem;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-code__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.account-code__paused {
+  color: var(--accent);
+}
+
+.account-code__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+/* тарифы */
+.account-period {
+  max-width: 22rem;
+  margin-bottom: 1rem;
+}
+
+.account-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.account-plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+}
+
+.account-plan-card.is-active {
+  border-color: rgba(209, 254, 23, 0.45);
+  box-shadow: 0 0 0 1px rgba(209, 254, 23, 0.2);
+}
+
+.account-plan-card__name {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.account-plan-card__price {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.account-plan-card__period,
+.account-plan-card__limit {
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+
+.account-plan-card__current {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+.account-plan-card .btn {
+  margin-top: 0.5rem;
+}
+
+.account-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 26rem;
 }

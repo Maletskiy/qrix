@@ -83,6 +83,8 @@ export type User = {
   passHash?: string;
   /** Идентификатор Google-аккаунта, если вход был через него. */
   googleId?: string;
+  /** Идентификатор GitHub-аккаунта, если вход был через него. */
+  githubId?: string;
   name?: string;
   plan: PlanId;
   /** До какого времени оплачен тариф; пусто у бесплатного. */

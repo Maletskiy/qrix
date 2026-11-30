@@ -72,19 +72,26 @@ export async function logout(): Promise<void> {
   await call("/api/auth/logout", { method: "POST", body: JSON.stringify({}) });
 }
 
-/** Доступен ли вход через Google на этом развёртывании. */
-export async function googleAvailable(): Promise<boolean> {
+export type Providers = { google: boolean; github: boolean };
+
+/** Какие внешние входы настроены на этом развёртывании. */
+export async function providersAvailable(): Promise<Providers> {
   try {
     const res = await fetch("/api/health", { credentials: "same-origin" });
-    if (!res.ok) return false;
-    const data = (await res.json()) as { google?: boolean };
-    return Boolean(data.google);
+    if (!res.ok) return { google: false, github: false };
+    const data = (await res.json()) as { google?: boolean; github?: boolean };
+    return { google: Boolean(data.google), github: Boolean(data.github) };
   } catch {
-    return false;
+    return { google: false, github: false };
   }
 }
 
 /** Начать вход через Google: сервер сам уведёт на accounts.google.com. */
 export function startGoogle(): void {
   window.location.href = "/api/auth/google";
+}
+
+/** Начать вход через GitHub: сервер сам уведёт на github.com. */
+export function startGithub(): void {
+  window.location.href = "/api/auth/github";
 }

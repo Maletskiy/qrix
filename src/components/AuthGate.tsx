@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AuthError,
-  googleAvailable,
   login,
+  providersAvailable,
   register,
+  startGithub,
   startGoogle,
+  type Providers,
   type Account,
 } from "../lib/auth";
+import { useSlidingThumb } from "./ui";
 import { t } from "../lib/i18n";
 
 type Props = {
@@ -37,10 +40,16 @@ export default function AuthGate({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [google, setGoogle] = useState(false);
+  const [providers, setProviders] = useState<Providers>({ google: false, github: false });
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const firstField = useRef<HTMLInputElement | null>(null);
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  // подложка табов ведёт себя как остальные переключатели в приложении
+  const thumb = useSlidingThumb(tabsRef, ".gate__tab.is-active", [mode, open]);
 
   // появление: сначала монтируем скрытым, потом включаем — иначе нет перехода
   useEffect(() => {
@@ -53,10 +62,39 @@ export default function AuthGate({
 
   useEffect(() => {
     if (!open) return;
-    googleAvailable().then(setGoogle);
+    providersAvailable().then(setProviders);
     const timer = window.setTimeout(() => firstField.current?.focus(), 120);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  /**
+   * Высота окна равна содержимому, но меняется плавно: при переключении
+   * «Регистрация ↔ Вход» появляется подсказка к паролю, и без анимации
+   * окно прыгает.
+   */
+  useEffect(() => {
+    if (!open) return;
+    const dialog = dialogRef.current;
+    const body = bodyRef.current;
+    if (!dialog || !body) return;
+
+    const apply = (animate: boolean) => {
+      if (!animate) dialog.style.transition = "none";
+      const cs = getComputedStyle(dialog);
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      dialog.style.height = `${Math.round(body.scrollHeight + pad)}px`;
+      if (!animate) {
+        requestAnimationFrame(() => {
+          dialog.style.transition = "";
+        });
+      }
+    };
+
+    apply(false);
+    const observer = new ResizeObserver(() => apply(true));
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [open, mode, error, providers]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,7 +160,9 @@ export default function AuthGate({
         role="dialog"
         aria-modal="true"
         aria-labelledby="gate-title"
+        ref={dialogRef}
       >
+        <div className="gate__body" ref={bodyRef}>
         <button
           type="button"
           className="gate__close"
@@ -145,7 +185,18 @@ export default function AuthGate({
         </h2>
         {reason ? <p className="gate__reason">{reason}</p> : null}
 
-        <div className="gate__tabs" role="tablist">
+        <div className="gate__tabs" role="tablist" ref={tabsRef}>
+          {thumb ? (
+            <span
+              className="gate__thumb"
+              aria-hidden="true"
+              style={{
+                transform: `translate(${thumb.left}px, ${thumb.top}px)`,
+                width: thumb.width,
+                height: thumb.height,
+              }}
+            />
+          ) : null}
           <button
             type="button"
             role="tab"
@@ -213,36 +264,50 @@ export default function AuthGate({
           </button>
         </form>
 
-        {google ? (
+        {providers.google || providers.github ? (
           <>
             <div className="gate__divider">
               <span>{t("auth.or")}</span>
             </div>
-            <button type="button" className="btn gate__google" onClick={startGoogle}>
-              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.3h12c-.2 2-1.5 5-4.3 7l6.6 5.1c3.9-3.6 6.8-8.9 6.8-15.4z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M24 46c5.9 0 10.9-1.9 14.5-5.1l-6.6-5.1c-1.8 1.3-4.2 2.2-7.9 2.2-5.7 0-10.6-3.8-12.3-9l-6.8 5.2C8.5 41 15.6 46 24 46z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M11.7 29c-.3-.9-.5-1.9-.5-3s.2-2.1.5-3l-6.8-5.2C3.7 20.4 3 22.1 3 26s.7 5.6 1.9 8.2L11.7 29z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M24 10.9c3.2 0 6 1.1 8.2 3.2l6.1-6.1C34.9 4.4 29.9 2 24 2 15.6 2 8.5 7 4.9 14.8L11.7 20c1.7-5.2 6.6-9.1 12.3-9.1z"
-                />
-              </svg>
-              {t("auth.google")}
-            </button>
+            <div className="gate__providers">
+              {providers.google ? (
+                <button type="button" className="btn gate__provider" onClick={startGoogle}>
+                  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.3h12c-.2 2-1.5 5-4.3 7l6.6 5.1c3.9-3.6 6.8-8.9 6.8-15.4z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M24 46c5.9 0 10.9-1.9 14.5-5.1l-6.6-5.1c-1.8 1.3-4.2 2.2-7.9 2.2-5.7 0-10.6-3.8-12.3-9l-6.8 5.2C8.5 41 15.6 46 24 46z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M11.7 29c-.3-.9-.5-1.9-.5-3s.2-2.1.5-3l-6.8-5.2C3.7 20.4 3 22.1 3 26s.7 5.6 1.9 8.2L11.7 29z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M24 10.9c3.2 0 6 1.1 8.2 3.2l6.1-6.1C34.9 4.4 29.9 2 24 2 15.6 2 8.5 7 4.9 14.8L11.7 20c1.7-5.2 6.6-9.1 12.3-9.1z"
+                    />
+                  </svg>
+                  {t("auth.google")}
+                </button>
+              ) : null}
+              {providers.github ? (
+                <button type="button" className="btn gate__provider" onClick={startGithub}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.19-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.86.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.35 4.8-4.58 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.02 10.02 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"
+                    />
+                  </svg>
+                  {t("auth.github")}
+                </button>
+              ) : null}
+            </div>
           </>
         ) : null}
-
-        <p className="gate__note">{t("auth.privacyNote")}</p>
+        </div>
       </div>
     </div>
   );

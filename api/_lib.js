@@ -612,6 +612,7 @@ var RedisStore = class {
       email: map.email,
       passHash: map.passHash || void 0,
       googleId: map.googleId || void 0,
+      githubId: map.githubId || void 0,
       name: map.name || void 0,
       plan: map.plan ?? "free",
       until: map.until ? Number(map.until) : void 0,
@@ -635,6 +636,7 @@ var RedisStore = class {
     ];
     if (user.passHash) fields.push("passHash", user.passHash);
     if (user.googleId) fields.push("googleId", user.googleId);
+    if (user.githubId) fields.push("githubId", user.githubId);
     if (user.name) fields.push("name", user.name);
     if (user.until) fields.push("until", String(user.until));
     await this.single(["HSET", `user:${user.id}`, ...fields]);
@@ -1031,12 +1033,13 @@ async function login(store, input) {
   }
   return { user, token: await startSession(store, user.id) };
 }
-async function loginWithGoogle(store, input) {
+async function loginWithProvider(store, provider, input) {
   const email = validateEmail(input.email);
   const byEmail = await store.getUserByEmail(email);
   if (byEmail) {
-    if (!byEmail.googleId) {
-      byEmail.googleId = input.googleId;
+    const field = provider === "google" ? "googleId" : "githubId";
+    if (!byEmail[field]) {
+      byEmail[field] = input.providerId;
       if (input.name && !byEmail.name) byEmail.name = input.name;
       await store.putUser(byEmail);
     }
@@ -1046,7 +1049,7 @@ async function loginWithGoogle(store, input) {
     v: 1,
     id: newUserId(),
     email,
-    googleId: input.googleId,
+    [provider === "google" ? "googleId" : "githubId"]: input.providerId,
     name: input.name,
     plan: "free",
     createdAt: Date.now()
@@ -1054,6 +1057,13 @@ async function loginWithGoogle(store, input) {
   await store.putUser(user);
   await store.setEmailIndex(email, user.id);
   return { user, token: await startSession(store, user.id) };
+}
+function loginWithGoogle(store, input) {
+  return loginWithProvider(store, "google", {
+    providerId: input.googleId,
+    email: input.email,
+    name: input.name
+  });
 }
 async function startSession(store, userId) {
   const token = newSessionToken();
@@ -1380,7 +1390,12 @@ function createHandler(env) {
         const token = readCookie(req, SESSION_COOKIE);
         const me = token ? await userBySession(store, token) : null;
         if (path === "/api/health" && method === "GET") {
-          json(res, 200, { ok: true, store: store.kind, google: Boolean(env.GOOGLE_CLIENT_ID) });
+          json(res, 200, {
+            ok: true,
+            store: store.kind,
+            google: Boolean(env.GOOGLE_CLIENT_ID),
+            github: Boolean(env.GITHUB_CLIENT_ID)
+          });
           return;
         }
         if (path === "/api/auth/register" && method === "POST") {
@@ -1455,6 +1470,47 @@ function createHandler(env) {
           const result = await loginWithGoogle(store, profile);
           res.writeHead(302, {
             Location: `${base}/dynamic`,
+            "Set-Cookie": cookieFor(result.token, SESSION_DAYS * 86400, host),
+            "Cache-Control": "no-store"
+          });
+          res.end();
+          return;
+        }
+        if (path === "/api/auth/github" && method === "GET") {
+          if (!env.GITHUB_CLIENT_ID) {
+            throw new ApiError(501, "github_off", "\u0412\u0445\u043E\u0434 \u0447\u0435\u0440\u0435\u0437 GitHub \u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D");
+          }
+          const state = randomState();
+          const redirect = `${base}/api/auth/github/callback`;
+          const target = "https://github.com/login/oauth/authorize?" + new URLSearchParams({
+            client_id: env.GITHUB_CLIENT_ID,
+            redirect_uri: redirect,
+            scope: "read:user user:email",
+            state,
+            allow_signup: "true"
+          }).toString();
+          res.writeHead(302, {
+            Location: target,
+            "Set-Cookie": `qrix_oauth_state=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`,
+            "Cache-Control": "no-store"
+          });
+          res.end();
+          return;
+        }
+        if (path === "/api/auth/github/callback" && method === "GET") {
+          const code = url.searchParams.get("code") ?? "";
+          const state = url.searchParams.get("state") ?? "";
+          const expected = readCookie(req, "qrix_oauth_state");
+          if (!code || !state || !expected || state !== expected) {
+            throw new ApiError(400, "oauth_state", "\u0421\u0435\u0441\u0441\u0438\u044F \u0432\u0445\u043E\u0434\u0430 \u0438\u0441\u0442\u0435\u043A\u043B\u0430, \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0441\u043D\u043E\u0432\u0430");
+          }
+          if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+            throw new ApiError(501, "github_off", "\u0412\u0445\u043E\u0434 \u0447\u0435\u0440\u0435\u0437 GitHub \u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D");
+          }
+          const profile = await githubProfile(code, `${base}/api/auth/github/callback`, env);
+          const result = await loginWithProvider(store, "github", profile);
+          res.writeHead(302, {
+            Location: `${base}/`,
             "Set-Cookie": cookieFor(result.token, SESSION_DAYS * 86400, host),
             "Cache-Control": "no-store"
           });
@@ -1704,6 +1760,36 @@ async function googleProfile(code, redirectUri, env) {
     throw new ApiError(403, "google_email", "\u041F\u043E\u0447\u0442\u0430 \u0432 Google \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0430");
   }
   return { googleId: info.sub, email: info.email, name: info.name };
+}
+async function githubProfile(code, redirectUri, env) {
+  const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      client_id: env.GITHUB_CLIENT_ID,
+      client_secret: env.GITHUB_CLIENT_SECRET,
+      code,
+      redirect_uri: redirectUri
+    })
+  });
+  if (!tokenRes.ok) throw new ApiError(401, "github_token", "GitHub \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043B \u0432\u0445\u043E\u0434");
+  const token = await tokenRes.json();
+  if (!token.access_token) throw new ApiError(401, "github_token", "GitHub \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043B \u0432\u0445\u043E\u0434");
+  const auth = { Authorization: `Bearer ${token.access_token}`, Accept: "application/vnd.github+json" };
+  const userRes = await fetch("https://api.github.com/user", { headers: auth });
+  if (!userRes.ok) throw new ApiError(401, "github_profile", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C GitHub");
+  const user = await userRes.json();
+  let email = "";
+  const emailsRes = await fetch("https://api.github.com/user/emails", { headers: auth });
+  if (emailsRes.ok) {
+    const emails = await emailsRes.json();
+    email = emails.find((e) => e.primary && e.verified)?.email ?? "";
+  }
+  if (!email && user.login) {
+    email = `${user.id}+${user.login}@users.noreply.github.com`;
+  }
+  if (!user.id || !email) throw new ApiError(401, "github_profile", "\u0412 \u043F\u0440\u043E\u0444\u0438\u043B\u0435 GitHub \u043D\u0435\u0442 \u043F\u043E\u0447\u0442\u044B");
+  return { providerId: String(user.id), email, name: user.name ?? user.login ?? void 0 };
 }
 function shell(title, text) {
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8">

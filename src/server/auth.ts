@@ -145,17 +145,27 @@ export async function login(
   return { user, token: await startSession(store, user.id) };
 }
 
-/** Аккаунт по Google: находим по googleId или по почте, иначе создаём. */
-export async function loginWithGoogle(
+export type Provider = "google" | "github";
+
+/**
+ * Аккаунт по внешнему провайдеру.
+ *
+ * Сначала ищем по почте: если человек уже регистрировался паролем, вход
+ * через Google или GitHub просто привязывается к тому же аккаунту, а не
+ * создаёт второй с той же почтой.
+ */
+export async function loginWithProvider(
   store: Store,
-  input: { googleId: string; email: string; name?: string }
+  provider: Provider,
+  input: { providerId: string; email: string; name?: string }
 ): Promise<{ user: User; token: string }> {
   const email = validateEmail(input.email);
 
   const byEmail = await store.getUserByEmail(email);
   if (byEmail) {
-    if (!byEmail.googleId) {
-      byEmail.googleId = input.googleId;
+    const field = provider === "google" ? "googleId" : "githubId";
+    if (!byEmail[field]) {
+      byEmail[field] = input.providerId;
       if (input.name && !byEmail.name) byEmail.name = input.name;
       await store.putUser(byEmail);
     }
@@ -166,7 +176,7 @@ export async function loginWithGoogle(
     v: 1,
     id: newUserId(),
     email,
-    googleId: input.googleId,
+    [provider === "google" ? "googleId" : "githubId"]: input.providerId,
     name: input.name,
     plan: "free",
     createdAt: Date.now(),
@@ -174,6 +184,18 @@ export async function loginWithGoogle(
   await store.putUser(user);
   await store.setEmailIndex(email, user.id);
   return { user, token: await startSession(store, user.id) };
+}
+
+/** Совместимая обёртка: тесты и старый код зовут её по имени. */
+export function loginWithGoogle(
+  store: Store,
+  input: { googleId: string; email: string; name?: string }
+): Promise<{ user: User; token: string }> {
+  return loginWithProvider(store, "google", {
+    providerId: input.googleId,
+    email: input.email,
+    name: input.name,
+  });
 }
 
 /** Новая сессия на 30 дней. */
