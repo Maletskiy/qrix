@@ -1,4 +1,4 @@
-export type DotStyle = "square" | "rounded" | "dots" | "heart" | "diamond" | "star";
+export type DotStyle = "square" | "rounded" | "dots" | "heart" | "diamond" | "star" | "nested";
 export type EyeFrameStyle = "square" | "rounded" | "circle" | "diamond";
 export type EyeBallStyle = "square" | "rounded" | "dot" | "heart" | "diamond" | "star";
 export type FillMode = "solid" | "gradient";
@@ -237,6 +237,30 @@ export function diamondCCW(cx: number, cy: number, d: number): string {
   return `M${r3(cx)} ${r3(cy - d)}L${r3(cx - d)} ${r3(cy)}L${r3(cx)} ${r3(cy + d)}L${r3(cx + d)} ${r3(cy)}Z`;
 }
 
+/**
+ * Правильный многоугольник с центром в (cx, cy).
+ *
+ * `ccw` разворачивает направление обхода: так из кольца вырезается
+ * отверстие, не превращая путь в «дальнюю» комбинацию.
+ */
+export function polygonPath(
+  cx: number,
+  cy: number,
+  r: number,
+  sides: number,
+  rotation = 0,
+  ccw = false
+): string {
+  const points: [number, number][] = [];
+  for (let i = 0; i < sides; i++) {
+    const angle = rotation + (i / sides) * Math.PI * 2;
+    points.push([cx + r * Math.cos(angle), cy + r * Math.sin(angle)]);
+  }
+  if (ccw) points.reverse();
+  const [first, ...rest] = points;
+  return `M${r3(first[0])} ${r3(first[1])}` + rest.map(([x, y]) => `L${r3(x)} ${r3(y)}`).join("") + "Z";
+}
+
 export function circle(cx: number, cy: number, r: number): string {
   return `M${r3(cx - r)} ${r3(cy)}a${r3(r)} ${r3(r)} 0 1 0 ${r3(r * 2)} 0a${r3(r)} ${r3(
     r
@@ -404,6 +428,22 @@ export function buildScene(o: RenderOptions): Scene {
         case "star": {
           const inset = (1 - shapeScale) / 2;
           d = starPath(x + inset, y + inset, shapeScale);
+          break;
+        }
+        case "nested": {
+          // кольцо и ядро: центр модуля тёмный, поэтому сканер читает его
+          // как обычно, а по краям остаётся тонкий светлый зазор
+          const s0 = shapeScale;
+          // тонкое кольцо и заметное ядро: на маленьком размере зазор
+          // сглаживается, но центр модуля остаётся тёмным
+          const outer = 0.48 * s0;
+          const inner = 0.38 * s0;
+          const core = 0.3 * s0;
+          const sides = 6;
+          d =
+            polygonPath(x + 0.5, y + 0.5, outer, sides, Math.PI / 6) +
+            polygonPath(x + 0.5, y + 0.5, inner, sides, Math.PI / 6, true) +
+            polygonPath(x + 0.5, y + 0.5, core, sides, Math.PI / 6);
           break;
         }
         default: {
