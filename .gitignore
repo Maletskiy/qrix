@@ -7,6 +7,8 @@ samples
 scripts/*.mjs
 .vercel
 .vercel-cli
+qrix-dns.txt
+.vercel-token
 .env*
 !.env.example
 *.tsbuildinfo

@@ -33,8 +33,19 @@ Digest в `/.well-known/agent-skills/index.json` считается при сб�
 
 Нужны записи в DNS домена `qr-ix.com` (сейчас домен на Vercel DNS). Сканер
 проверяет `_mcp._agents`, `_a2a._agents` и `_index._agents` через DoH.
-Vercel DNS не принимает тип `SVCB`, но принимает `HTTPS` с тем же форматом
-SvcParams. Вариант записей для Vercel DNS API:
+
+На текущем провайдере это сделать нельзя — проверено 1 января 2027 через
+Vercel API:
+
+- `POST /v2/domains/qr-ix.com/records` с `type: "SVCB"` отклоняется:
+  допустимы только `A, AAAA, ALIAS, CAA, CNAME, HTTPS, MX, SRV, TXT, NS`.
+- `HTTPS`-запись принимается только со стандартными SvcParamKeys; параметр
+  `proto` Vercel отклоняет с ошибкой `invalid_svc_param`. Без `proto` и
+  `path` DNS-AID-запись не несёт смысла.
+
+Значит, для DNS-AID нужен DNS-провайдер с поддержкой `SVCB` или
+произвольных SvcParamKeys. Вариант записей для такого провайдера (после
+переноса зоны или делегирования `_agents.qr-ix.com`):
 
 | Имя | Тип | priority | target | params |
 | --- | --- | --- | --- | --- |
@@ -42,8 +53,7 @@ SvcParams. Вариант записей для Vercel DNS API:
 | `_a2a._agents` | HTTPS | 1 | `qr-ix.com.` | `alpn=h2,h3 proto=a2a path=/a2a` |
 | `_index._agents` | HTTPS | 1 | `qr-ix.com.` | `alpn=h2,h3 well-known=ai-catalog.json` |
 
-Записи стоит проверить повторным сканированием после добавления: формат
-HTTPS-записей для DNS-AID в Vercel DNS на момент правок не проверялся.
+После переноса записи нужно проверить повторным сканированием.
 
 ### OAuth 2.0 / OIDC
 
