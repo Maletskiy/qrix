@@ -5972,7 +5972,7 @@ var STOP_WORDS = /* @__PURE__ */ new Set([
   "\u044F"
 ]);
 function normalizeSearchText(value) {
-  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ё/g, "\u0435").replace(/[^a-zа-я0-9]+/gi, " ").trim();
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ё/g, "\u0435").replace(/([a-zа-я0-9])[-‐‑–](?=[a-zа-я0-9])/gi, "$1").replace(/[^a-zа-я0-9]+/gi, " ").trim();
 }
 function tokens(value) {
   return normalizeSearchText(value).split(/\s+/).filter((token) => token.length >= 2 && !STOP_WORDS.has(token));

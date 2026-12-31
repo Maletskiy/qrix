@@ -45,6 +45,8 @@ export function normalizeSearchText(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/ё/g, "е")
+    // Wi-Fi, QR-код, e-mail: дефис внутри слова не должен мешать поиску
+    .replace(/([a-zа-я0-9])[-‐‑–](?=[a-zа-я0-9])/gi, "$1")
     .replace(/[^a-zа-я0-9]+/gi, " ")
     .trim();
 }
