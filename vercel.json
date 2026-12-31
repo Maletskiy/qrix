@@ -49,6 +49,10 @@
     {
       "source": "/mcp/server-card",
       "destination": "/api/mcp-card"
+    },
+    {
+      "source": "/a2a",
+      "destination": "/api/a2a"
     }
   ],
   "headers": [

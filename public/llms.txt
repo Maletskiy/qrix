@@ -27,5 +27,6 @@
 - [API-каталог](https://qr-ix.com/.well-known/api-catalog)
 - [AI-каталог](https://qr-ix.com/.well-known/ai-catalog.json)
 - [MCP-сервер](https://qr-ix.com/mcp/server-card)
+- [A2A-агент](https://qr-ix.com/.well-known/agent-card.json) — JSON-RPC `SendMessage` на `https://qr-ix.com/a2a`
 - [Скилл для агентов](https://qr-ix.com/.well-known/agent-skills/qrix-qr-guides/SKILL.md)
 - [Документация API](https://qr-ix.com/api.md)

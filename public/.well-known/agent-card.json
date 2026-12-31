@@ -1,0 +1,36 @@
+{
+  "name": "Qrix QR Guides Agent",
+  "description": "Answers questions about QR codes from Qrix guides in five languages: Wi-Fi, crypto payments, barcodes, sizing, styling and privacy.",
+  "supportedInterfaces": [
+    {
+      "url": "https://qr-ix.com/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "provider": {
+    "organization": "Qrix",
+    "url": "https://qr-ix.com/"
+  },
+  "version": "1.0.0",
+  "documentationUrl": "https://qr-ix.com/llms.txt",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain", "text/markdown"],
+  "skills": [
+    {
+      "id": "qr-guide-search",
+      "name": "QR guide search",
+      "description": "Searches Qrix guides about QR codes, Wi-Fi, crypto payments, barcodes, sizing, styling and privacy, and returns matching articles.",
+      "tags": ["qr-code", "wifi", "crypto", "barcodes", "guides"],
+      "examples": [
+        "How do I make a Wi-Fi QR code?",
+        "Which error correction level should I use for a QR code with a logo?",
+        "Как закодировать криптоплатёж в QR?"
+      ]
+    }
+  ]
+}

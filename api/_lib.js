@@ -6406,6 +6406,91 @@ function handleMcp(payload) {
   return { status: 200, body: rpcError(id, -32601, `Method not found: ${method}`) };
 }
 
+// src/server/a2a.ts
+import { randomUUID } from "node:crypto";
+function str2(value) {
+  return typeof value === "string" ? value : "";
+}
+function rpcError2(id, code, message, data) {
+  return {
+    jsonrpc: "2.0",
+    id: id ?? null,
+    error: { code, message, ...data === void 0 ? {} : { data } }
+  };
+}
+function rpcResult2(id, result) {
+  return { jsonrpc: "2.0", id: id ?? null, result };
+}
+function partsText(parts) {
+  if (!Array.isArray(parts)) return "";
+  return parts.map((part) => {
+    if (!part || typeof part !== "object") return "";
+    const obj = part;
+    return str2(obj.text);
+  }).filter(Boolean).join("\n").trim();
+}
+function handleA2A(payload) {
+  if (Array.isArray(payload)) {
+    return { status: 200, body: rpcError2(null, -32600, "Batch requests are not supported") };
+  }
+  if (!payload || typeof payload !== "object") {
+    return { status: 400, body: rpcError2(null, -32600, "Invalid Request") };
+  }
+  const request = payload;
+  if (request.jsonrpc !== "2.0" || typeof request.method !== "string") {
+    return { status: 400, body: rpcError2(null, -32600, "Invalid Request") };
+  }
+  const hasId = Object.prototype.hasOwnProperty.call(request, "id");
+  if (!hasId) return { status: 202, body: null };
+  const id = request.id;
+  const method = request.method;
+  const params = request.params && typeof request.params === "object" ? request.params : {};
+  if (method !== "SendMessage") {
+    return {
+      status: 200,
+      body: rpcError2(id, -32601, `Method not found: ${method}`)
+    };
+  }
+  const message = params.message;
+  if (!message || typeof message !== "object") {
+    return { status: 200, body: rpcError2(id, -32602, "Invalid params: message is required") };
+  }
+  const msg = message;
+  const role = str2(msg.role);
+  if (role !== "ROLE_USER") {
+    return { status: 200, body: rpcError2(id, -32602, "message.role must be ROLE_USER") };
+  }
+  const question = partsText(msg.parts);
+  if (!question) {
+    return {
+      status: 200,
+      body: rpcError2(id, -32602, "message.parts must contain a text part")
+    };
+  }
+  const contextId = str2(msg.contextId) || randomUUID();
+  const hits = searchSite(question, 5);
+  const reply = hits.length ? renderSearchResults(question, hits) : [
+    "# Search results",
+    "",
+    "Qrix has no guide matching that question. Browse the guide hubs:",
+    "",
+    "- English: https://qr-ix.com/en/",
+    "- Russian: https://qr-ix.com/ru/",
+    ""
+  ].join("\n");
+  return {
+    status: 200,
+    body: rpcResult2(id, {
+      message: {
+        messageId: randomUUID(),
+        contextId,
+        role: "ROLE_AGENT",
+        parts: [{ text: reply, mediaType: "text/markdown" }]
+      }
+    })
+  };
+}
+
 // src/server/router.ts
 var LICENSE_HEADER = "x-qrix-license";
 var SESSION_COOKIE = "qrix_session";
@@ -6519,7 +6604,7 @@ function readLicense(req, env) {
   }
   return check.payload;
 }
-function str2(value) {
+function str3(value) {
   return typeof value === "string" ? value : void 0;
 }
 function requireJson(req) {
@@ -6541,6 +6626,7 @@ function createHandler(env) {
     if (path === "/.well-known/search") path = "/api/search";
     if (path === "/mcp") path = "/api/mcp";
     if (path === "/mcp/server-card") path = "/api/mcp-card";
+    if (path === "/a2a") path = "/api/a2a";
     try {
       const scan = path.match(/^\/(?:api\/d|d)\/([A-Za-z0-9-]{1,64})$/);
       if (scan && method === "GET") {
@@ -6617,6 +6703,36 @@ function createHandler(env) {
           res.end(method === "HEAD" ? void 0 : body);
           return;
         }
+        if (path === "/api/a2a") {
+          if (method === "GET") {
+            res.writeHead(405, {
+              "Content-Type": "application/json; charset=utf-8",
+              "Allow": "POST"
+            });
+            res.end(JSON.stringify({ error: "Use POST for A2A JSON-RPC requests" }));
+            return;
+          }
+          if (method !== "POST") {
+            res.writeHead(405, { "Allow": "POST" });
+            res.end();
+            return;
+          }
+          const payload = await readJson(req, 64 * 1024);
+          const result = handleA2A(payload);
+          if (result.body === null) {
+            res.writeHead(result.status, { "Content-Type": "application/json; charset=utf-8" });
+            res.end();
+            return;
+          }
+          const body = JSON.stringify(result.body);
+          res.writeHead(result.status, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Content-Length": Buffer.byteLength(body)
+          });
+          res.end(body);
+          return;
+        }
         if (path === "/api/mcp-card" && method === "GET") {
           const body = JSON.stringify(MCP_SERVER_CARD);
           res.writeHead(200, {
@@ -6673,8 +6789,8 @@ function createHandler(env) {
           const rl = await store.rateLimit(`reg:${visitorId(ip, salt)}`, 10, 3600);
           if (!rl.ok) throw new ApiError(429, "reg_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043F\u043E\u043F\u044B\u0442\u043E\u043A, \u043F\u043E\u0434\u043E\u0436\u0434\u0438\u0442\u0435 \u0447\u0430\u0441");
           const body = await readJson(req);
-          const email = validateEmail(str2(body.email) ?? "");
-          const password = validatePassword(str2(body.password) ?? "");
+          const email = validateEmail(str3(body.email) ?? "");
+          const password = validatePassword(str3(body.password) ?? "");
           const result = await register(store, { email, password });
           res.setHeader("Set-Cookie", cookieFor(result.token, SESSION_DAYS * 86400, host));
           json(res, 201, { user: publicUser(result.user) });
@@ -6683,10 +6799,10 @@ function createHandler(env) {
         if (path === "/api/auth/login" && method === "POST") {
           requireJson(req);
           const body = await readJson(req);
-          const email = normalizeEmail(str2(body.email) ?? "");
+          const email = normalizeEmail(str3(body.email) ?? "");
           const rl = await store.rateLimit(`login:${email}:${visitorId(ip, salt)}`, 10, 900);
           if (!rl.ok) throw new ApiError(429, "login_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u0432\u0445\u043E\u0434\u0430");
-          const result = await login(store, { email, password: str2(body.password) ?? "" });
+          const result = await login(store, { email, password: str3(body.password) ?? "" });
           res.setHeader("Set-Cookie", cookieFor(result.token, SESSION_DAYS * 86400, host));
           json(res, 200, { user: publicUser(result.user) });
           return;
@@ -6795,14 +6911,14 @@ function createHandler(env) {
           requireJson(req);
           const user = requireUser();
           const body = await readJson(req);
-          await changePassword(store, user, str2(body.current) ?? "", str2(body.next) ?? "");
+          await changePassword(store, user, str3(body.current) ?? "", str3(body.next) ?? "");
           json(res, 200, { ok: true });
           return;
         }
         if (path === "/api/auth/reset/request" && method === "POST") {
           requireJson(req);
           const body = await readJson(req);
-          const email = (str2(body.email) ?? "").trim().toLowerCase();
+          const email = (str3(body.email) ?? "").trim().toLowerCase();
           const reset = await requestPasswordReset(store, email);
           const token2 = reset.token;
           if (token2) {
@@ -6818,7 +6934,7 @@ function createHandler(env) {
         if (path === "/api/auth/reset/confirm" && method === "POST") {
           requireJson(req);
           const body = await readJson(req);
-          await confirmPasswordReset(store, str2(body.token) ?? "", str2(body.next) ?? "");
+          await confirmPasswordReset(store, str3(body.token) ?? "", str3(body.next) ?? "");
           json(res, 200, { ok: true });
           return;
         }
@@ -6866,12 +6982,12 @@ function createHandler(env) {
           } catch {
             throw new ApiError(400, "bad_json", "\u0422\u0435\u043B\u043E \u0432\u0435\u0431\u0445\u0443\u043A\u0430 \u2014 \u043D\u0435 JSON");
           }
-          const invoiceId = str2(payload.invoiceId);
+          const invoiceId = str3(payload.invoiceId);
           if (!invoiceId) throw new ApiError(400, "invoice_required", "\u041D\u0443\u0436\u0435\u043D invoiceId");
           if (payload.status !== "paid") {
             throw new ApiError(400, "status_invalid", "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E paid");
           }
-          const result = await applyPayment(store, invoiceId, str2(payload.providerId));
+          const result = await applyPayment(store, invoiceId, str3(payload.providerId));
           json(res, 200, {
             ok: true,
             duplicate: result.duplicate,
@@ -6889,19 +7005,19 @@ function createHandler(env) {
           requireJson(req);
           const user = requireUser();
           const body = await readJson(req);
-          const value = str2(body.url);
+          const value = str3(body.url);
           if (!value) throw new ApiError(400, "url_required", "\u041D\u0443\u0436\u043D\u043E \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043A\u043E\u0434\u0430");
           const createLimit = await store.rateLimit(`create:${user.id}`, CREATE_LIMIT, 3600);
           if (!createLimit.ok) {
             throw new ApiError(429, "create_limited", "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043D\u043E\u0432\u044B\u0445 \u043A\u043E\u0434\u043E\u0432 \u0437\u0430 \u0447\u0430\u0441");
           }
-          const rawKind = str2(body.kind);
+          const rawKind = str3(body.kind);
           const kind = rawKind && CODE_KINDS.includes(rawKind) ? rawKind : "link";
           const license = readLicense(req, env);
           const billing = await billingState(store, user);
           const result = await createCode(
             store,
-            { url: value, kind, slug: str2(body.slug) },
+            { url: value, kind, slug: str3(body.slug) },
             {
               userId: user.id,
               license,

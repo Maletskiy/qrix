@@ -49,6 +49,7 @@ import { isPeriod, isPlanId, priceFor } from "../shared/plans";
 import { createStore, dayKey, type Store } from "./store";
 import { renderEmptyQuery, renderSearchResults, searchSite } from "./search";
 import { handleMcp, mcpHeaders, MCP_SERVER_CARD } from "./mcp";
+import { handleA2A } from "./a2a";
 
 type Env = Record<string, string | undefined>;
 
@@ -230,6 +231,7 @@ export function createHandler(env: Env): Handler {
     if (path === "/.well-known/search") path = "/api/search";
     if (path === "/mcp") path = "/api/mcp";
     if (path === "/mcp/server-card") path = "/api/mcp-card";
+    if (path === "/a2a") path = "/api/a2a";
 
     try {
       // --- редирект динамического кода ---------------------------------
@@ -320,6 +322,37 @@ export function createHandler(env: Env): Handler {
         }
 
         // --- MCP-сервер над гайдами -----------------------------------
+        if (path === "/api/a2a") {
+          if (method === "GET") {
+            res.writeHead(405, {
+              "Content-Type": "application/json; charset=utf-8",
+              "Allow": "POST",
+            });
+            res.end(JSON.stringify({ error: "Use POST for A2A JSON-RPC requests" }));
+            return;
+          }
+          if (method !== "POST") {
+            res.writeHead(405, { "Allow": "POST" });
+            res.end();
+            return;
+          }
+          const payload = await readJson(req, 64 * 1024);
+          const result = handleA2A(payload);
+          if (result.body === null) {
+            res.writeHead(result.status, { "Content-Type": "application/json; charset=utf-8" });
+            res.end();
+            return;
+          }
+          const body = JSON.stringify(result.body);
+          res.writeHead(result.status, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Content-Length": Buffer.byteLength(body),
+          });
+          res.end(body);
+          return;
+        }
+
         if (path === "/api/mcp-card" && method === "GET") {
           const body = JSON.stringify(MCP_SERVER_CARD);
           res.writeHead(200, {
