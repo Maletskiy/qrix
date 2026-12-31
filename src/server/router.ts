@@ -223,7 +223,13 @@ export function createHandler(env: Env): Handler {
     securityHeaders(res);
     const method = req.method ?? "GET";
     const url = new URL(req.url ?? "/", "http://local");
-    const path = url.pathname.replace(/\/+$/, "") || "/";
+    let path = url.pathname.replace(/\/+$/, "") || "/";
+
+    // Vercel сохраняет исходный путь запроса при rewrite в функцию, поэтому
+    // публичные адреса из vercel.json приводим к маршрутам API здесь же.
+    if (path === "/.well-known/search") path = "/api/search";
+    if (path === "/mcp") path = "/api/mcp";
+    if (path === "/mcp/server-card") path = "/api/mcp-card";
 
     try {
       // --- редирект динамического кода ---------------------------------

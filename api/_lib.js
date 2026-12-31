@@ -6537,7 +6537,10 @@ function createHandler(env) {
     securityHeaders(res);
     const method = req.method ?? "GET";
     const url = new URL(req.url ?? "/", "http://local");
-    const path = url.pathname.replace(/\/+$/, "") || "/";
+    let path = url.pathname.replace(/\/+$/, "") || "/";
+    if (path === "/.well-known/search") path = "/api/search";
+    if (path === "/mcp") path = "/api/mcp";
+    if (path === "/mcp/server-card") path = "/api/mcp-card";
     try {
       const scan = path.match(/^\/(?:api\/d|d)\/([A-Za-z0-9-]{1,64})$/);
       if (scan && method === "GET") {
