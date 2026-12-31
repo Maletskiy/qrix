@@ -6,7 +6,7 @@ A QR code generator for crypto payments, links, text, Wi-Fi and contact cards �
 
 **“There is no square. There is code.”** — the QR code is formally a matrix of modules, even though we see a grid of squares. The name is a nod to that.
 
-Everything runs **in the browser**: addresses, passwords and amounts never leave the device. No backend, no analytics, no network calls after the app loads.
+The QR generator runs **in the browser**: addresses, passwords and amounts never leave the device. Two counters measure visits and actions; neither sees the QR contents (see [Analytics](#analytics)).
 
 > Live demo → **[qr-ix.com](https://qr-ix.com)**
 
@@ -147,7 +147,9 @@ Page type is the same Google Sans as the generator: the files in `public/fonts/`
 
 ## Analytics
 
-We count actions, never content. Only event names and service values leave the browser: content type, coin id, export format, language, payload size as a bucket. Addresses, links, texts, Wi-Fi passwords, e-mail, phones, the uploaded logo and the QR code itself never do. The guard in `src/lib/analytics.ts` drops an event entirely when a value does not look like a service identifier — user data is blocked, not stripped.
+The site has two counters. Neither reads the QR code or the form fields: addresses, links, texts, Wi-Fi passwords, e-mail, phones, the uploaded logo and the code itself are never sent to either of them.
+
+**Product events — Umami.** We count actions, never content. Only event names and service values leave the browser: content type, coin id, export format, language, payload size as a bucket. The guard in `src/lib/analytics.ts` drops an event entirely when a value does not look like a service identifier — user data is blocked, not stripped.
 
 The tracked URL is stripped as well: share links carry content in the query string (`?address=`, `?password=`, `?link=`), so the counter gets `data-exclude-search` and `data-exclude-hash` and only the path is recorded.
 
@@ -160,6 +162,8 @@ Override it with `VITE_UMAMI_SITE_ID` (see `.env.example`) for another site, a s
 Analytics is off in `npm run dev` so local runs stay out of the stats; `VITE_ANALYTICS_DEV=1` turns it on. `Do Not Track` and `Global Privacy Control` are respected.
 
 Events: `app_open`, `qr_ready`, `content_type`, `coin_select`, `palette_apply`, `logo_upload`, `caption_toggle`, `ecc_change`, `export`, `export_error`, `payload_copy`, `warning_shown`, `lang_switch`, `reset`.
+
+**Visit statistics — Ahrefs.** The `<head>` of the main page and of the generated guides loads [Ahrefs Web Analytics](https://ahrefs.com/analytics) from `analytics.ahrefs.com` with the public site key `Z+N6FUDO6eKF2qIVdC9Nhw`. The script is cookieless and sends a page view to Ahrefs: the page address and title, referrer, browser language, screen parameters and the technical data of the request, including the IP address. Ahrefs removes non-tracking query parameters from the page address (only tracking values such as `utm_*`, `ref`, `source`, `gclid` and `msclkid` survive), so the contents of share links are not sent along with it. This is a foreign service: if you run the site under Russian law, the privacy notice and the cross-border transfer rules for Ahrefs apply. The key lives in `index.html` and `src/landing/render.ts`; removing that line disables the counter.
 
 ## Deploy your own
 

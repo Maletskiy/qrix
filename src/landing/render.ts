@@ -122,6 +122,7 @@ ${alternates(urls)}
   <link rel="stylesheet" href="/ds.css">
   <link rel="stylesheet" href="/landing.css">
   <link rel="preload" href="/fonts/googlesans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="https://analytics.ahrefs.com/analytics.js" data-key="Z+N6FUDO6eKF2qIVdC9Nhw" async></script>
 
   <meta property="og:type" content="${type}">
   <meta property="og:site_name" content="Qrix">
