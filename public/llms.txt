@@ -1,0 +1,31 @@
+# Qrix
+
+> Qrix — генератор красивых QR-кодов для криптовалюты, ссылок, текста, Wi-Fi, e-mail и контактов. Коды строятся в браузере, экспорт — PNG и SVG; динамические коды позволяют менять адрес после печати.
+
+## Главное
+
+- [Генератор Qrix](https://qr-ix.com/): создать QR-код в браузере
+- [Гайды на русском](https://qr-ix.com/ru/): список всех статей
+- [Гайды на английском](https://qr-ix.com/en/)
+- [Гайды на французском](https://qr-ix.com/fr/)
+- [Гайды на немецком](https://qr-ix.com/de/)
+- [Гайды на испанском](https://qr-ix.com/es/)
+
+## Популярные гайды
+
+- [Wi-Fi QR-код](https://qr-ix.com/ru/wifi-qr/)
+- [QR-код с логотипом](https://qr-ix.com/ru/qr-s-logotipom/)
+- [QR-код для Bitcoin](https://qr-ix.com/ru/qr-kod-bitcoin/)
+- [QR-код в SVG](https://qr-ix.com/ru/qr-kod-svg/)
+- [Динамические и статические QR-коды](https://qr-ix.com/ru/staticheskie-i-dinamicheskie-qr/)
+- [Размер и печать QR-кода](https://qr-ix.com/ru/razmer-i-pechat-qr/)
+
+## Для AI-агентов
+
+- [Поиск по сайту](https://qr-ix.com/.well-known/search?q={query}) — `GET`, ответ в Markdown
+- [Markdown-версия главной](https://qr-ix.com/md/index.md) — любой адрес страницы также отдаётся в Markdown по `Accept: text/markdown`
+- [API-каталог](https://qr-ix.com/.well-known/api-catalog)
+- [AI-каталог](https://qr-ix.com/.well-known/ai-catalog.json)
+- [MCP-сервер](https://qr-ix.com/mcp/server-card)
+- [Скилл для агентов](https://qr-ix.com/.well-known/agent-skills/qrix-qr-guides/SKILL.md)
+- [Документация API](https://qr-ix.com/api.md)

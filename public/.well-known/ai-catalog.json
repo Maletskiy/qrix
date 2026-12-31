@@ -1,0 +1,41 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": "Qrix"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:qr-ix.com:qr-guides:mcp",
+      "displayName": "Qrix QR Guides MCP Server",
+      "type": "application/mcp-server-card+json",
+      "url": "https://qr-ix.com/mcp/server-card",
+      "representativeQueries": [
+        "how to make a Wi-Fi QR code",
+        "which error correction level to use for a QR code",
+        "crypto QR code payment formats"
+      ]
+    },
+    {
+      "identifier": "urn:air:qr-ix.com:api:catalog",
+      "displayName": "Qrix API Catalog",
+      "type": "application/linkset+json",
+      "url": "https://qr-ix.com/.well-known/api-catalog",
+      "representativeQueries": [
+        "Qrix API endpoints for dynamic QR codes",
+        "how to create and edit a dynamic QR link",
+        "Qrix search endpoint for agents"
+      ]
+    },
+    {
+      "identifier": "urn:air:qr-ix.com:qr-guides:skill",
+      "displayName": "Qrix QR Guides skill",
+      "type": "text/markdown",
+      "url": "https://qr-ix.com/.well-known/agent-skills/qrix-qr-guides/SKILL.md",
+      "representativeQueries": [
+        "how to choose QR code content",
+        "Qrix guide for QR code size and print",
+        "barcode formats supported by Qrix"
+      ]
+    }
+  ]
+}

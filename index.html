@@ -21,6 +21,22 @@
     <!-- подтверждение прав на сайт в Яндекс.Вебмастере -->
     <meta name="yandex-verification" content="6ff8b0fa8605e8c5" />
 
+    <!-- поиск по сайту для AI-агентов -->
+    <meta
+      name="agent:instructions"
+      content="Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown."
+    />
+    <meta
+      name="agent:endpoint"
+      content="https://qr-ix.com/.well-known/search?q={query}"
+    />
+    <meta name="agent:method" content="GET" />
+    <meta
+      name="agent:documentation"
+      content="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"
+    />
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
+
     <!-- веб-аналитика Ahrefs -->
     <script
       src="https://analytics.ahrefs.com/analytics.js"

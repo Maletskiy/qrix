@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",
+    "@vercel/functions": "^4.0.10",
     "jsbarcode": "^3.12.3",
     "motion": "^14.3.0",
     "qrcode-generator": "^1.4.4",

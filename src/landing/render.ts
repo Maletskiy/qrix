@@ -8,6 +8,7 @@
  */
 import { COVER_KINDS } from "./types";
 import type { CoverKind, Lang, LandingBundle } from "./types";
+import { agentMetaTags } from "./markdown";
 
 export type RenderArgs = {
   index: number;
@@ -99,6 +100,7 @@ function alternates(urls: Record<Lang, string>): string {
 }
 
 function head(args: {
+  site: string;
   lang: Lang;
   title: string;
   description: string;
@@ -108,7 +110,7 @@ function head(args: {
   type: "article" | "website";
   image: string;
 }): string {
-  const { lang, title, description, canonical, urls, jsonLd, type, image } = args;
+  const { site, lang, title, description, canonical, urls, jsonLd, type, image } = args;
   return `<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
@@ -117,6 +119,8 @@ function head(args: {
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${canonical}">
   <meta name="yandex-verification" content="6ff8b0fa8605e8c5">
+${agentMetaTags(site)}
+  <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
 ${alternates(urls)}
   <link rel="icon" type="image/svg+xml" href="/qrix-logo.svg">
   <link rel="stylesheet" href="/ds.css">
@@ -310,6 +314,7 @@ ${section.paragraphs.map((text) => `          <p>${esc(text)}</p>`).join("\n")}
 <html lang="${esc(chrome.htmlLang)}">
 <head>
   ${head({
+    site,
     lang,
     title: page.title,
     description: page.description,
@@ -439,6 +444,7 @@ export function renderHub(args: {
 <html lang="${esc(chrome.htmlLang)}">
 <head>
   ${head({
+    site,
     lang,
     title: `${chrome.hubTitle} — Qrix`,
     description: chrome.hubLede,

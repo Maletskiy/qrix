@@ -7,8 +7,14 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { createHash } from "node:crypto";
 import { BUNDLES, LANGS, PAGE_COUNT, SITE } from "../src/landing";
 import { renderHub, renderPage } from "../src/landing/render";
+import {
+  renderHomeMarkdown,
+  renderHubMarkdown,
+  renderPageMarkdown,
+} from "../src/landing/markdown";
 import { renderBarcodeSvg } from "../src/landing/barcode-svg";
 import { COVER_KINDS } from "../src/landing/types";
 import { encodeMatrix } from "../src/lib/qr";
@@ -82,8 +88,11 @@ async function main(): Promise<void> {
   // списки гайдов: /<lang>/
   for (const lang of LANGS) {
     write(join(lang, "index.html"), renderHub({ lang, bundles: BUNDLES, site: SITE }));
+    write(`md/${lang}.md`, renderHubMarkdown({ lang, bundles: BUNDLES, site: SITE }));
     written++;
   }
+
+  write("md/index.md", renderHomeMarkdown({ site: SITE, bundles: BUNDLES }));
 
   for (let index = 0; index < PAGE_COUNT; index++) {
     for (const lang of LANGS) {
@@ -99,6 +108,10 @@ async function main(): Promise<void> {
             : makeQr(page.demo.value, index),
       });
       write(join(lang, page.slug, "index.html"), html);
+      write(
+        `md/${lang}/${page.slug}.md`,
+        renderPageMarkdown({ index, lang, bundles: BUNDLES, site: SITE })
+      );
 
 
       written++;
@@ -108,7 +121,33 @@ async function main(): Promise<void> {
   write("sitemap.xml", sitemap());
   write(
     "robots.txt",
-    `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`
+    `User-agent: *\nAllow: /\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nAgentmap: ${SITE}/.well-known/ai-catalog.json\n\nSitemap: ${SITE}/sitemap.xml\n`
+  );
+
+  // Индекс Agent Skills: digest считается по реальному файлу, который
+  // Vercel отдаёт по URL, поэтому расхождение невозможно.
+  const skillPath = join("public", ".well-known", "agent-skills", "qrix-qr-guides", "SKILL.md");
+  const skill = readFileSync(skillPath);
+  const digest = `sha256:${createHash("sha256").update(skill).digest("hex")}`;
+  write(
+    ".well-known/agent-skills/index.json",
+    JSON.stringify(
+      {
+        $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+        skills: [
+          {
+            name: "qrix-qr-guides",
+            type: "skill-md",
+            description:
+              "Choose QR content types, error correction and export settings, and find Qrix guides in five languages.",
+            url: `${SITE}/.well-known/agent-skills/qrix-qr-guides/SKILL.md`,
+            digest,
+          },
+        ],
+      },
+      null,
+      2
+    ) + "\n"
   );
 
   console.log(`страниц собрано: ${written} (${PAGE_COUNT} × ${LANGS.length} + ${LANGS.length} списков)`);

@@ -47,6 +47,8 @@ import {
 } from "./billing";
 import { isPeriod, isPlanId, priceFor } from "../shared/plans";
 import { createStore, dayKey, type Store } from "./store";
+import { renderEmptyQuery, renderSearchResults, searchSite } from "./search";
+import { handleMcp, mcpHeaders, MCP_SERVER_CARD } from "./mcp";
 
 type Env = Record<string, string | undefined>;
 
@@ -107,14 +109,14 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(payload);
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJson(req: IncomingMessage, limit = 8192): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     const buf = chunk as Buffer;
     size += buf.length;
     // тела больше 8 КБ здесь быть не может
-    if (size > 8192) throw new ApiError(413, "too_large", "Слишком большое тело запроса");
+    if (size > limit) throw new ApiError(413, "too_large", "Слишком большое тело запроса");
     chunks.push(buf);
   }
   if (chunks.length === 0) return {};
@@ -288,6 +290,81 @@ export function createHandler(env: Env): Handler {
             google: Boolean(env.GOOGLE_CLIENT_ID),
             github: Boolean(env.GITHUB_CLIENT_ID),
           });
+          return;
+        }
+
+        // --- поиск по сайту для AI-агентов ----------------------------
+        if (path === "/api/search" && (method === "GET" || method === "HEAD")) {
+          const query = url.searchParams.get("q") ?? "";
+          const rawLimit = Number(url.searchParams.get("limit") ?? "8");
+          const limit = Number.isFinite(rawLimit) ? rawLimit : 8;
+          const body = query.trim()
+            ? renderSearchResults(query, searchSite(query, limit))
+            : renderEmptyQuery();
+          res.writeHead(200, {
+            "Content-Type": "text/markdown; charset=utf-8",
+            "Content-Length": Buffer.byteLength(body),
+            "Cache-Control": "no-store",
+            "Accept-Query": "q",
+            "Access-Control-Allow-Origin": "*",
+            "Vary": "Accept",
+          });
+          res.end(method === "HEAD" ? undefined : body);
+          return;
+        }
+
+        // --- MCP-сервер над гайдами -----------------------------------
+        if (path === "/api/mcp-card" && method === "GET") {
+          const body = JSON.stringify(MCP_SERVER_CARD);
+          res.writeHead(200, {
+            "Content-Type": "application/mcp-server-card+json; charset=utf-8",
+            "Content-Length": Buffer.byteLength(body),
+            "Cache-Control": "public, max-age=3600",
+            "Access-Control-Allow-Origin": "*",
+          });
+          res.end(body);
+          return;
+        }
+
+        if (path === "/api/mcp") {
+          if (method === "OPTIONS") {
+            res.writeHead(204, mcpHeaders());
+            res.end();
+            return;
+          }
+          if (method === "GET") {
+            // SSE-поток сервер не предлагает: по спецификации это 405.
+            const body = JSON.stringify({
+              jsonrpc: "2.0",
+              id: null,
+              error: { code: -32000, message: "Use POST for MCP requests" },
+            });
+            res.writeHead(405, {
+              ...mcpHeaders(),
+              "Allow": "POST",
+              "Content-Length": Buffer.byteLength(body),
+            });
+            res.end(body);
+            return;
+          }
+          if (method !== "POST") {
+            res.writeHead(405, { ...mcpHeaders(), "Allow": "POST, GET, OPTIONS" });
+            res.end();
+            return;
+          }
+          const payload = await readJson(req, 64 * 1024);
+          const result = handleMcp(payload);
+          if (result.body === null) {
+            res.writeHead(result.status, mcpHeaders());
+            res.end();
+            return;
+          }
+          const body = JSON.stringify(result.body);
+          res.writeHead(result.status, {
+            ...mcpHeaders(),
+            "Content-Length": Buffer.byteLength(body),
+          });
+          res.end(body);
           return;
         }
 

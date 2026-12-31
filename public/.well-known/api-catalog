@@ -1,0 +1,28 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://qr-ix.com/api",
+      "service-doc": [
+        {
+          "href": "https://qr-ix.com/api.md",
+          "type": "text/markdown"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://qr-ix.com/api/health",
+          "type": "application/json"
+        }
+      ]
+    },
+    {
+      "anchor": "https://qr-ix.com/.well-known/search",
+      "service-doc": [
+        {
+          "href": "https://qr-ix.com/api.md",
+          "type": "text/markdown"
+        }
+      ]
+    }
+  ]
+}
